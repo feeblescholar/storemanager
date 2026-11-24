@@ -23,6 +23,10 @@ public class Role extends AbstractEntity implements Transferable<RoleDTO> {
         EMPLOYEE
     }
 
+    /**
+     * The declaration order is part of the DSL format (see <i>RoleParser</i>): reordering the views swaps the
+     * permissions of already saved roles.
+     */
     public enum View {
         STORES,
         EMPLOYEES,
@@ -38,9 +42,28 @@ public class Role extends AbstractEntity implements Transferable<RoleDTO> {
      * <i>READ</i>).
      */
     public enum Access {
-        NONE,
-        READ,
-        WRITE
+        NONE('-'),
+        READ('R'),
+        WRITE('W');
+
+        private final char symbol;
+
+        Access(char symbol) {
+            this.symbol = symbol;
+        }
+
+        public char getSymbol() {
+            return symbol;
+        }
+
+        public static Access fromSymbol(char symbol) {
+            for (Access access : values()) {
+                if (access.symbol == symbol) {
+                    return access;
+                }
+            }
+            throw new IllegalArgumentException("Unknown access symbol: " + symbol);
+        }
     }
 
     private String name;
