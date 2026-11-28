@@ -40,6 +40,9 @@ public interface AccountDatabaseCommand {
      */
     void createFirstOwner(@NotNull String username, @NotNull String password);
 
+    /**
+     * Fails if an account is already logged in, the current one has to log out first.
+     */
     AccountDTO login(@NotNull String username, @NotNull String password) throws AuthenticationException;
 
     void logout();
