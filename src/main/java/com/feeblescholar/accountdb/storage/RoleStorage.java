@@ -76,4 +76,20 @@ public class RoleStorage extends AbstractStorage<Role> implements StorageCommand
         findCustomWithID(uuid);
         removeWithID(uuid);
     }
+
+    /**
+     * The built-in roles are not loaded from DSL, they are recreated instead, so they always match the code. Any
+     * built-in role in the DSL (by level or by ID) is skipped.
+     */
+    @Override
+    public void fromDSL(@NotNull String containerDSL) {
+        super.fromDSL(containerDSL);
+        List<Role> custom = storage.values().stream()
+                .filter(r -> !r.isBuiltIn() && !r.getID().equals(Role.OWNER_ID) && !r.getID().equals(Role.MANAGER_ID))
+                .toList();
+        storage.clear();
+        add(Role.owner());
+        add(Role.manager());
+        custom.forEach(this::add);
+    }
 }
