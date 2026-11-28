@@ -2,7 +2,6 @@ package com.feeblescholar.accountdb;
 
 import com.feeblescholar.accountdb.entities.AccountDTO;
 import com.feeblescholar.accountdb.entities.Role;
-import com.feeblescholar.accountdb.entities.RoleDTO;
 import com.feeblescholar.accountdb.storage.AccountStorage;
 import com.feeblescholar.accountdb.storage.RoleStorage;
 import com.feeblescholar.db.entities.RelationDTO;
@@ -62,9 +61,12 @@ public class AccountRules {
         return accounts.readAllWithRole(Role.OWNER_ID).stream().filter(a -> !a.locked()).count();
     }
 
+    private Role.Access accountsAccessOf(@NotNull AccountDTO actor) {
+        return roles.read(actor.roleID()).permissions().getOrDefault(Role.View.ACCOUNTS, Role.Access.NONE);
+    }
+
     private void requireAccountsWrite(@NotNull AccountDTO actor) {
-        RoleDTO role = roles.read(actor.roleID());
-        if (role.permissions().getOrDefault(Role.View.ACCOUNTS, Role.Access.NONE) != Role.Access.WRITE) {
+        if (accountsAccessOf(actor) != Role.Access.WRITE) {
             throw new PermissionDeniedException("You are not allowed to edit the account database.");
         }
     }
@@ -109,9 +111,19 @@ public class AccountRules {
         }
     }
 
+    public void checkReadAccounts(@NotNull String actorID) {
+        if (accountsAccessOf(accounts.read(actorID)) == Role.Access.NONE) {
+            throw new PermissionDeniedException("You are not allowed to read the account database.");
+        }
+    }
+
+    /**
+     * @throws java.util.NoSuchElementException If the role of the new account does not exist.
+     */
     public void checkCreateAccount(@NotNull String actorID, @NotNull AccountDTO account) {
         AccountDTO actor = accounts.read(actorID);
         requireAccountsWrite(actor);
+        roles.read(account.roleID());
         requireCanManage(actor, account.roleID());
     }
 
@@ -128,6 +140,7 @@ public class AccountRules {
             return;
         }
         requireAccountsWrite(actor);
+        roles.read(account.roleID());
         requireCanManage(actor, current.roleID());
         requireCanManage(actor, account.roleID());
     }
