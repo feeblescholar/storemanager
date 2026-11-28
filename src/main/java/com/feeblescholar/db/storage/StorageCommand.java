@@ -13,4 +13,15 @@ public interface StorageCommand<T> {
     List<T> readAll();
     void update(@NotNull String uuid, @NotNull T dto);
     void delete(@NotNull String uuid);
+
+    /**
+     * Serializes the whole container to DSL.
+     */
+    String toDSL();
+
+    /**
+     * Replaces the contents of the container with the objects parsed from DSL.
+     * @param containerDSL The container in DSL.
+     */
+    void fromDSL(@NotNull String containerDSL);
 }

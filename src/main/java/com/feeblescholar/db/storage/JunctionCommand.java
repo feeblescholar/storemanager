@@ -25,4 +25,15 @@ public interface JunctionCommand<D extends RelationalDTO> {
     void removeAllChildren(@NotNull String parentUUID);
 
     void removeIfHasChild(@NotNull String childUUID);
+
+    /**
+     * Serializes the whole container to DSL.
+     */
+    String toDSL();
+
+    /**
+     * Replaces the contents of the container with the objects parsed from DSL.
+     * @param containerDSL The container in DSL.
+     */
+    void fromDSL(@NotNull String containerDSL);
 }
