@@ -88,6 +88,9 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
 
     @Override
     public AccountDTO login(@NotNull String username, @NotNull String password) throws AuthenticationException {
+        if (currentAccountID != null) {
+            throw new AuthenticationException("An account is already logged in.");
+        }
         AccountDTO account;
         try {
             account = accountStorage.readByUsername(username);
