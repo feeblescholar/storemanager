@@ -2,9 +2,11 @@ package com.feeblescholar.db;
 
 import com.feeblescholar.db.entities.*;
 import com.feeblescholar.db.storage.*;
+import com.feeblescholar.filehandler.FileHandler;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -12,11 +14,18 @@ import java.util.stream.Collectors;
 
 
 public class DatabaseFacade implements DatabaseCommand {
+    private static final String STORE_FILE = "store";
+    private static final String EMPLOYEE_FILE = "employee";
+    private static final String PRODUCT_FILE = "product";
+    private static final String STORE_EMPLOYEE_FILE = "store_employee";
+    private static final String INVENTORY_FILE = "inventory";
+
     StorageCommand<StoreDTO> storeStorage;
     StorageCommand<EmployeeDTO> employeeStorage;
     StorageCommand<ProductDTO> productStorage;
     JunctionCommand<RelationDTO> storeEmployeeJunction;
     JunctionCommand<InventoryRelationDTO> inventoryJunction;
+    FileHandler fileHandler;
 
     private void validateStoreEmployeeRelation(RelationalDTO relation) throws NoSuchEntityException {
         try {
@@ -43,22 +52,52 @@ public class DatabaseFacade implements DatabaseCommand {
                           @NotNull StorageCommand<EmployeeDTO> employeeStorage,
                           @NotNull StorageCommand<ProductDTO> productStorage,
                           @NotNull JunctionCommand<RelationDTO> storeEmployeeJunction,
-                          @NotNull JunctionCommand<InventoryRelationDTO> inventoryJunction) {
+                          @NotNull JunctionCommand<InventoryRelationDTO> inventoryJunction,
+                          @NotNull FileHandler fileHandler) {
         this.storeStorage = storeStorage;
         this.employeeStorage = employeeStorage;
         this.productStorage = productStorage;
         this.storeEmployeeJunction = storeEmployeeJunction;
         this.inventoryJunction = inventoryJunction;
+        this.fileHandler = fileHandler;
+    }
+
+    private void replaceContents(@NotNull String stores, @NotNull String employees, @NotNull String products,
+                                 @NotNull String storeEmployees, @NotNull String inventory) {
+        storeStorage.fromDSL(stores);
+        employeeStorage.fromDSL(employees);
+        productStorage.fromDSL(products);
+        storeEmployeeJunction.fromDSL(storeEmployees);
+        inventoryJunction.fromDSL(inventory);
     }
 
     @Override
-    public void load(@NotNull File directory) {
-        throw new UnsupportedOperationException();
+    public void load(@NotNull File directory) throws IOException {
+        String stores = fileHandler.readFromDirectory(directory, STORE_FILE);
+        String employees = fileHandler.readFromDirectory(directory, EMPLOYEE_FILE);
+        String products = fileHandler.readFromDirectory(directory, PRODUCT_FILE);
+        String storeEmployees = fileHandler.readFromDirectory(directory, STORE_EMPLOYEE_FILE);
+        String inventory = fileHandler.readFromDirectory(directory, INVENTORY_FILE);
+
+        // A parser can still fail halfway through (e.g. on a hand-edited file), so the old contents are restored.
+        String[] backup = {storeStorage.toDSL(), employeeStorage.toDSL(), productStorage.toDSL(),
+                storeEmployeeJunction.toDSL(), inventoryJunction.toDSL()};
+        try {
+            replaceContents(stores, employees, products, storeEmployees, inventory);
+        }
+        catch (RuntimeException e) {
+            replaceContents(backup[0], backup[1], backup[2], backup[3], backup[4]);
+            throw new IOException("Invalid data in " + directory + ": " + e.getMessage(), e);
+        }
     }
 
     @Override
-    public void save(@NotNull File directory) {
-        throw new UnsupportedOperationException();
+    public void save(@NotNull File directory) throws IOException {
+        fileHandler.writeToDirectory(directory, STORE_FILE, storeStorage.toDSL());
+        fileHandler.writeToDirectory(directory, EMPLOYEE_FILE, employeeStorage.toDSL());
+        fileHandler.writeToDirectory(directory, PRODUCT_FILE, productStorage.toDSL());
+        fileHandler.writeToDirectory(directory, STORE_EMPLOYEE_FILE, storeEmployeeJunction.toDSL());
+        fileHandler.writeToDirectory(directory, INVENTORY_FILE, inventoryJunction.toDSL());
     }
 
     @Override

@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
  * &lt;objects&gt; &lt;object&gt; &lt;attribute&gt;value&lt;/attribute&gt; ... &lt;/object&gt; ... &lt;/objects&gt;
  */
 public class XMLHandler implements FileHandler {
+    private static final String EXTENSION = ".xml";
     private static final String ROOT_OPEN = "<objects>";
     private static final String ROOT_CLOSE = "</objects>";
     private static final Pattern OBJECT = Pattern.compile("<object>(.*?)</object>", Pattern.DOTALL);
@@ -39,12 +40,12 @@ public class XMLHandler implements FileHandler {
         }
         xml.append("</objects>\n");
 
-        Files.writeString(new File(directory, filename).toPath(), xml, StandardCharsets.UTF_8);
+        Files.writeString(new File(directory, filename + EXTENSION).toPath(), xml, StandardCharsets.UTF_8);
     }
 
     @Override
     public String readFromDirectory(@NotNull File directory, @NotNull String filename) throws IOException {
-        String xml = Files.readString(new File(directory, filename).toPath(), StandardCharsets.UTF_8).strip();
+        String xml = Files.readString(new File(directory, filename + EXTENSION).toPath(), StandardCharsets.UTF_8).strip();
         if (!xml.startsWith(ROOT_OPEN) || !xml.endsWith(ROOT_CLOSE)) {
             throw new MalformedFileException(filename + ": missing <objects> root.");
         }

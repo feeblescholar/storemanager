@@ -8,6 +8,9 @@ import com.feeblescholar.db.entities.StoreDTO;
 import com.feeblescholar.db.storage.AbstractStorageFactory;
 import com.feeblescholar.db.storage.DefaultStorageFactory;
 import com.feeblescholar.db.storage.JunctionCommand;
+import com.feeblescholar.filehandler.AbstractFileHandlerFactory;
+import com.feeblescholar.filehandler.FileHandler;
+import com.feeblescholar.filehandler.FileHandlerFactory;
 import org.junit.jupiter.api.*;
 
 import java.util.EnumMap;
@@ -15,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 public class AccountDatabaseUnitTest {
+    private FileHandler fileHandler;
     private AccountDatabaseFacade accountDatabaseFacade;
     private List<StoreDTO> stores;
 
@@ -25,7 +29,8 @@ public class AccountDatabaseUnitTest {
         AccountStorage accountStorage = accountStorageFactory.createAccountStorage();
         RoleStorage roleStorage = accountStorageFactory.createRoleStorage();
         JunctionCommand<RelationDTO> accountStoreJunction = storageFactory.createJunction();
-        accountDatabaseFacade = new AccountDatabaseFacade(accountStorage, roleStorage, accountStoreJunction);
+        fileHandler = new FileHandlerFactory().createFileHandler(AbstractFileHandlerFactory.FileType.XML);
+        accountDatabaseFacade = new AccountDatabaseFacade(accountStorage, roleStorage, accountStoreJunction, fileHandler);
 
         /*
         *  Fill it with test data. The account database does not know the stores, so they only exist as DTOs with
