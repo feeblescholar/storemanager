@@ -150,7 +150,6 @@ public class DatabaseUnitTest {
     void revenueRoundTrip() {
         StorageCommand<StoreGrossProfitDTO> parsed = storageFactory.createStorage(AbstractStorageFactory.StorageType.STORE_GROSS_PROFIT);
         parsed.fromDSL(storeGrossProfitStorage.toDSL());
-        System.out.println(storeGrossProfitStorage.toDSL());
         List<StoreGrossProfitDTO> actual = parsed.readAll();
         List<StoreGrossProfitDTO> expected = storeGrossProfitStorage.readAll();
         Assertions.assertEquals(expected, actual);
