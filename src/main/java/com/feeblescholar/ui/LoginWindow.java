@@ -11,6 +11,7 @@ public class LoginWindow extends JFrame {
         AccountDatabaseCommand accountDatabaseCommand = orchestrator.getAccountDatabaseCommand();
 
         this.setSize(600, 200);
+        this.setLocationRelativeTo(null);
         this.setResizable(false);
         JPanel jPanel = new JPanel(new GridLayout(3, 2, 10, 10));
         JLabel loginLabel = new JLabel("Username");

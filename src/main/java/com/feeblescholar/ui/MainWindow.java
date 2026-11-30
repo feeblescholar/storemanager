@@ -100,6 +100,7 @@ public class MainWindow extends JFrame {
             }
         }
         setSize(1000, 600);
+        setLocationRelativeTo(null);
     }
 
     private JMenuBar createMenuBar() {
