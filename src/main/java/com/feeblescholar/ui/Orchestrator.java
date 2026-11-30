@@ -120,6 +120,10 @@ public class Orchestrator {
         return text.contains("#") || text.contains("|") || text.contains(":");
     }
 
+    public boolean isOwner() {
+        return accountDatabaseCommand.getCurrentRole().level() == Role.Level.OWNER;
+    }
+
     public boolean isManagerOrOwner() {
         return accountDatabaseCommand.getCurrentRole().level() != Role.Level.EMPLOYEE;
     }
@@ -133,7 +137,7 @@ public class Orchestrator {
      */
     public List<StoreDTO> listAccessibleStores() {
         List<StoreDTO> stores = databaseCommand.listStores();
-        if (accountDatabaseCommand.getCurrentRole().level() == Role.Level.OWNER) {
+        if (isOwner()) {
             return stores;
         }
         List<String> assigned = accountDatabaseCommand.listCurrentAccountStores();

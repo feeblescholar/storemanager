@@ -447,6 +447,47 @@ public class MainWindow extends JFrame {
     }
 
     /**
+     * The store records with their gross profit as an extra, read-only last column (owners only). It is not part of the record,
+     * so it is added here instead of in the generic model.
+     */
+    private TableModel createStoreModel() {
+        Map<String, Double> grossProfits = db.listStoreGrossProfits().stream()
+                .collect(Collectors.toMap(StoreGrossProfitDTO::storeID, StoreGrossProfitDTO::grossProfit));
+        return new GenericTableModel<>(StoreDTO.class, db.listStores(), STORE_COLUMNS, editable("name", "address"),
+                db::updateStore) {
+            private final int grossProfitColumn = super.getColumnCount();
+
+            @Override
+            public int getColumnCount() {
+                return grossProfitColumn + 1;
+            }
+
+            @Override
+            public String getColumnName(int column) {
+                return column == grossProfitColumn ? "Gross profit" : super.getColumnName(column);
+            }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return columnIndex == grossProfitColumn ? Double.class : super.getColumnClass(columnIndex);
+            }
+
+            @Override
+            public Object getValueAt(int rowIndex, int columnIndex) {
+                // A store without an entry has no inventory, so its gross profit is 0
+                return columnIndex == grossProfitColumn
+                        ? grossProfits.getOrDefault(getRow(rowIndex).id(), 0.0)
+                        : super.getValueAt(rowIndex, columnIndex);
+            }
+
+            @Override
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return columnIndex != grossProfitColumn && super.isCellEditable(rowIndex, columnIndex);
+            }
+        };
+    }
+
+    /**
      * Rebuilds the table model of the current view from the databases.
      */
     private void refreshView() {
@@ -456,8 +497,10 @@ public class MainWindow extends JFrame {
         String[] employeeFields = {"name", "position", "salary", "hasTaxExemption", "exemptionName", "dateJoined", "dateTerminated"};
         String[] productFields = {"name", "description", "manufacturer", "supplier", "purchasePrice", "sellingPrice"};
         TableModel model = switch (currentView) {
-            case STORES -> new GenericTableModel<>(StoreDTO.class, db.listStores(), STORE_COLUMNS,
-                    editable("name", "address"), db::updateStore);
+            // The gross profit is company-level financial data, so only owners see it
+            case STORES -> orchestrator.isOwner() ? createStoreModel()
+                    : new GenericTableModel<>(StoreDTO.class, db.listStores(), STORE_COLUMNS, editable("name", "address"),
+                    db::updateStore);
             case EMPLOYEES -> new GenericTableModel<>(EmployeeDTO.class, db.listEmployees(), EMPLOYEE_COLUMNS,
                     editable(employeeFields), db::updateEmployee);
             case PRODUCTS -> new GenericTableModel<>(ProductDTO.class, db.listProducts(), PRODUCT_COLUMNS,
