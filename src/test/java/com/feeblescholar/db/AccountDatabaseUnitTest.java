@@ -235,6 +235,15 @@ public class AccountDatabaseUnitTest {
     }
 
     @Test
+    void cannotUpdateOthersPasswords() {
+        accountDatabaseFacade.login("admin", "admin123");
+        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("varga.bence")).findFirst().orElseThrow();
+        Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
+            accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), "a", accountDTO.locked(), accountDTO.roleID()));
+        });
+    }
+
+    @Test
     void usernamesMustBeUnique() {
         accountDatabaseFacade.login("admin", "admin123");
         AccountDTO accountDTO = new AccountDTO(null, "admin", "a", false, Role.owner().getID());
