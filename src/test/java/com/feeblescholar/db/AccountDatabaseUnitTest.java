@@ -150,6 +150,35 @@ public class AccountDatabaseUnitTest {
     }
 
     @Test
+    void lockingOthersIsAllowed() {
+        accountDatabaseFacade.login("admin", "admin123");
+        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("toth.gabor")).findFirst().orElseThrow();
+        accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), true, accountDTO.roleID()));
+        Assertions.assertThrows(AccountDatabaseCommand.AuthenticationException.class, () -> {
+            accountDatabaseFacade.logout();
+            accountDatabaseFacade.login("toth.gabor", "manager1");
+        });
+    }
+
+    @Test
+    void editingLocksForOthersMorePrivilegedIsNotAllowed() {
+        accountDatabaseFacade.login("toth.gabor", "manager1");
+        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("former.owner")).findFirst().orElseThrow();
+        Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
+            accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, accountDTO.roleID()));
+        });
+    }
+
+    @Test
+    void managersCannotEditLockOnOtherManagers() {
+        accountDatabaseFacade.login("toth.gabor", "manager1");
+        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("szabo.eszter")).findFirst().orElseThrow();
+        Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
+            accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, accountDTO.roleID()));
+        });
+    }
+
+    @Test
     void ownerSelfDemoteIsNotAllowed() {
         accountDatabaseFacade.login("admin", "admin123");
         AccountDTO accountDTO = accountDatabaseFacade.getCurrentAccount();
