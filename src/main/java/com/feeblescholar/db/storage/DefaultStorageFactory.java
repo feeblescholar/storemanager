@@ -11,6 +11,7 @@ public class DefaultStorageFactory implements AbstractStorageFactory {
             case PRODUCT -> new ProductStorage(new ProductParser(), new ProductGenerator());
             case EMPLOYEE -> new EmployeeStorage(new EmployeeParser(), new EmployeeGenerator());
             case STORE -> new StoreStorage(new StoreParser(), new StoreGenerator());
+            case STORE_GROSS_PROFIT -> new StoreGrossProfitStorage(new StoreGrossProfitParser(), new StoreGrossProfitGenerator());
             default -> throw new IllegalArgumentException("Invalid storage type: " + storageType);
         };
     }
@@ -41,6 +42,12 @@ public class DefaultStorageFactory implements AbstractStorageFactory {
     public StoreStorage createStoreStorage(@NotNull ContainerDSLParser<Store> customParser,
                                            @NotNull ContainerDSLGenerator<Store> customGenerator) {
         return new StoreStorage(customParser, customGenerator);
+    }
+
+    @Override
+    public StoreGrossProfitStorage createStoreGrossProfitStorage(@NotNull ContainerDSLParser<StoreGrossProfit> customParser,
+                                                                 @NotNull ContainerDSLGenerator<StoreGrossProfit> customGenerator) {
+        return new StoreGrossProfitStorage(customParser, customGenerator);
     }
 
     @Override
