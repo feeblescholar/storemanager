@@ -139,6 +139,9 @@ public class AccountRules {
             }
             return;
         }
+        else if (!account.password().equals(current.password())) {
+            throw new PermissionDeniedException("You can only change the password of your own account.");
+        }
         requireAccountsWrite(actor);
         roles.read(account.roleID());
         requireCanManage(actor, current.roleID());
