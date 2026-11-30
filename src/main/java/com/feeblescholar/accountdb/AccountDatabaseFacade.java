@@ -242,6 +242,14 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
     }
 
     @Override
+    public void unassignAllFromStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
+        resolve(() -> {
+            rules.checkRemoveStore(requireLogin());
+            accountStoreJunction.removeAllChildren(storeDTO.id());
+        });
+    }
+
+    @Override
     public List<String> listAccountStores(@NotNull AccountDTO accountDTO) throws NoSuchEntityException {
         return resolve(() -> {
             rules.checkReadAccounts(requireLogin());
