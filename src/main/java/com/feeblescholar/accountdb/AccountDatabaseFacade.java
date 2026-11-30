@@ -8,9 +8,11 @@ import com.feeblescholar.accountdb.storage.RoleStorage;
 import com.feeblescholar.db.entities.RelationDTO;
 import com.feeblescholar.db.entities.StoreDTO;
 import com.feeblescholar.db.storage.JunctionCommand;
+import com.feeblescholar.filehandler.FileHandler;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -18,18 +20,25 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class AccountDatabaseFacade implements AccountDatabaseCommand {
+    private static final String ACCOUNT_FILE = "accounts";
+    private static final String ROLE_FILE = "roles";
+    private static final String ACCOUNT_STORE_FILE = "account_store";
+
     private final AccountStorage accountStorage;
     private final RoleStorage roleStorage;
     private final JunctionCommand<RelationDTO> accountStoreJunction;
+    private final FileHandler fileHandler;
     private final AccountRules rules;
     private String currentAccountID;
 
     public AccountDatabaseFacade(@NotNull AccountStorage accountStorage,
                                  @NotNull RoleStorage roleStorage,
-                                 @NotNull JunctionCommand<RelationDTO> accountStoreJunction) {
+                                 @NotNull JunctionCommand<RelationDTO> accountStoreJunction,
+                                 @NotNull FileHandler fileHandler) {
         this.accountStorage = accountStorage;
         this.roleStorage = roleStorage;
         this.accountStoreJunction = accountStoreJunction;
+        this.fileHandler = fileHandler;
         this.rules = new AccountRules(accountStorage, roleStorage, accountStoreJunction);
     }
 
@@ -59,14 +68,38 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
         });
     }
 
+    private void replaceContents(@NotNull String accounts, @NotNull String roles, @NotNull String accountStores) {
+        accountStorage.fromDSL(accounts);
+        roleStorage.fromDSL(roles);
+        accountStoreJunction.fromDSL(accountStores);
+    }
+
+    /**
+     * Logs out the current account, as it might not exist in the loaded database.
+     */
     @Override
-    public void load(@NotNull File directory) {
-        throw new UnsupportedOperationException();
+    public void load(@NotNull File directory) throws IOException {
+        String accounts = fileHandler.readFromDirectory(directory, ACCOUNT_FILE);
+        String roles = fileHandler.readFromDirectory(directory, ROLE_FILE);
+        String accountStores = fileHandler.readFromDirectory(directory, ACCOUNT_STORE_FILE);
+
+        // A parser can still fail halfway through (e.g. on a hand-edited file), so the old contents are restored.
+        String[] backup = {accountStorage.toDSL(), roleStorage.toDSL(), accountStoreJunction.toDSL()};
+        try {
+            replaceContents(accounts, roles, accountStores);
+        }
+        catch (RuntimeException e) {
+            replaceContents(backup[0], backup[1], backup[2]);
+            throw new IOException("Invalid data in " + directory + ": " + e.getMessage(), e);
+        }
+        logout();
     }
 
     @Override
-    public void save(@NotNull File directory) {
-        throw new UnsupportedOperationException();
+    public void save(@NotNull File directory) throws IOException {
+        fileHandler.writeToDirectory(directory, ACCOUNT_FILE, accountStorage.toDSL());
+        fileHandler.writeToDirectory(directory, ROLE_FILE, roleStorage.toDSL());
+        fileHandler.writeToDirectory(directory, ACCOUNT_STORE_FILE, accountStoreJunction.toDSL());
     }
 
     @Override
@@ -205,6 +238,14 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
         resolve(() -> {
             rules.checkStoreAssignment(requireLogin(), storeDTO.id(), accountDTO.id());
             accountStoreJunction.removeRelation(storeDTO.id(), accountDTO.id());
+        });
+    }
+
+    @Override
+    public void unassignAllFromStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
+        resolve(() -> {
+            rules.checkRemoveStore(requireLogin());
+            accountStoreJunction.removeAllChildren(storeDTO.id());
         });
     }
 

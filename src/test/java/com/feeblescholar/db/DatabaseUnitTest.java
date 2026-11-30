@@ -2,6 +2,9 @@ package com.feeblescholar.db;
 
 import com.feeblescholar.db.entities.*;
 import com.feeblescholar.db.storage.*;
+import com.feeblescholar.filehandler.AbstractFileHandlerFactory;
+import com.feeblescholar.filehandler.FileHandler;
+import com.feeblescholar.filehandler.FileHandlerFactory;
 import org.junit.jupiter.api.*;
 
 import java.time.LocalDate;
@@ -15,6 +18,7 @@ public class DatabaseUnitTest {
     private StorageCommand<ProductDTO> productStorage;
     private JunctionCommand<RelationDTO> storeEmployeeJunction;
     private JunctionCommand<InventoryRelationDTO> inventoryJunction;
+    private FileHandler fileHandler;
 
     @BeforeEach
     void setupDatabase() {
@@ -27,7 +31,8 @@ public class DatabaseUnitTest {
         productStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.PRODUCT);
         storeEmployeeJunction = storageFactory.createJunction();
         inventoryJunction = storageFactory.createInventoryJunction();
-        db = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction);
+        fileHandler = new FileHandlerFactory().createFileHandler(AbstractFileHandlerFactory.FileType.XML);
+        db = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction, fileHandler);
 
         /*
         *  Fill it with test data. The storages generate the IDs on create, so the DTO ids are null here

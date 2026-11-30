@@ -191,6 +191,16 @@ public class AccountRules {
             throw new PermissionDeniedException("Store managers can only manage their own stores.");
         }
     }
+    /**
+     * Applies to removing stores. Only owners can remove stores.
+     */
+    public void checkRemoveStore(@NotNull String actorID) {
+        AccountDTO actor = accounts.read(actorID);
+        requireAccountsWrite(actor);
+        if (levelOf(actor.roleID()) != Role.Level.OWNER) {
+            throw new PermissionDeniedException("You are not allowed to remove stores.");
+        }
+    }
 
     /**
      * @return The IDs of the stores assigned to the given account.

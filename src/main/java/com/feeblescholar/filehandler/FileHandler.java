@@ -17,7 +17,7 @@ public interface FileHandler {
 
     /**
      * @param directory The target directory.
-     * @param filename The name of the file to be written.
+     * @param filename The name of the file to be written, without the extension (added by the handler).
      * @param dsl The DSL to be transcribed to the target file.
      * @throws IOException If the file cannot be written.
      */
@@ -25,7 +25,7 @@ public interface FileHandler {
 
     /**
      * @param directory The source directory.
-     * @param filename The name of the file to read from.
+     * @param filename The name of the file to read from, without the extension (added by the handler).
      * @return The DSL transcribed from the source file.
      * @throws MalformedFileException If the file is not in the expected format.
      * @throws IOException If the file does not exist or cannot be read.

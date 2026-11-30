@@ -4,6 +4,7 @@ import com.feeblescholar.db.entities.*;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
  public interface DatabaseCommand {
@@ -12,9 +13,20 @@ import java.util.List;
             super(message);
         }
      }
-     void load(@NotNull File directory);
 
-     void save(@NotNull File directory);
+     /**
+      * Replaces the contents of the database with the files in the given directory. Every file is read before
+      * anything is replaced, and the old contents are restored if one cannot be parsed, so on failure the database
+      * is left untouched.
+      * @throws IOException If a file is missing, cannot be read or contains invalid data.
+      */
+     void load(@NotNull File directory) throws IOException;
+
+     /**
+      * Writes every container to its own file in the given directory, overwriting the existing ones.
+      * @throws IOException If a file cannot be written.
+      */
+     void save(@NotNull File directory) throws IOException;
 
      void addStore(@NotNull StoreDTO storeDTO);
 
@@ -45,6 +57,12 @@ import java.util.List;
      List<InventoryRelationDTO> listStoreInventory(@NotNull StoreDTO storeDTO);
 
      void updateInventory(@NotNull InventoryRelationDTO inventoryDTO) throws NoSuchEntityException;
+
+     void updateStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException;
+
+     void updateEmployee(@NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException;
+
+     void updateProduct(@NotNull ProductDTO productDTO) throws NoSuchEntityException;
 
      void removeStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException;
 
