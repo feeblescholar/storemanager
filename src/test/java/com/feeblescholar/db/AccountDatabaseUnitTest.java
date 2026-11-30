@@ -315,6 +315,19 @@ public class AccountDatabaseUnitTest {
     }
 
     @Test
+    void unassignAllFromStore() {
+        accountDatabaseFacade.login("admin", "admin123");
+        accountDatabaseFacade.unassignAllFromStore(stores.getFirst());
+        Assertions.assertTrue(() -> accountDatabaseFacade.listCurrentAccountStores().stream().noneMatch(s -> s.equals(stores.getFirst().id())));
+        accountDatabaseFacade.logout();
+        accountDatabaseFacade.login("varga.bence", "stocker2");
+        Assertions.assertFalse(accountDatabaseFacade.listCurrentAccountStores().isEmpty());
+        accountDatabaseFacade.logout();
+        accountDatabaseFacade.login("kiss.anna", "cashier1");
+        Assertions.assertTrue(accountDatabaseFacade.listCurrentAccountStores().isEmpty());
+    }
+
+    @Test
     void cannotRemoveNonExistentAccount() {
         accountDatabaseFacade.login("admin", "admin123");
         Assertions.assertThrows(AccountDatabaseCommand.NoSuchEntityException.class, () -> {
