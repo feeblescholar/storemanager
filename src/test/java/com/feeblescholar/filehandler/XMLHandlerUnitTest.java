@@ -60,6 +60,13 @@ public class XMLHandlerUnitTest {
     }
 
     @Test
+    void revenueRoundTrip() throws IOException {
+        String dsl = "id: 0fea0475-4b24-4811-ac48-3421b056bcd8 # storeID: 39882c8d-80ee-4402-b844-f262eff33883 # grossProfit: 39990.0 | id: 9886b0a3-f34d-4d18-b0b8-68cff111a5cb # storeID: 835835ae-f385-4e01-a201-a0c5c2504930 # grossProfit: 0.0 | id: 23250ccb-0f6c-47ca-a839-7f3166fe5dcf # storeID: 5b5949d0-dd04-45e6-9083-7c1e446ba826 # grossProfit: 0.0";
+        fileHandler.writeToDirectory(targetDirectory, "store_gross_profit", dsl);
+        Assertions.assertEquals(dsl, fileHandler.readFromDirectory(targetDirectory, "store_gross_profit"));
+    }
+
+    @Test
     void throwsOnUnexpectedContent() throws IOException {
         String dsl = "id: c4880c69-c41b-4c51-9f9d-4f161be04825 # name: Central # address <>: 1111 Budapest, Műegyetem rkp. 3.";
         fileHandler.writeToDirectory(targetDirectory, "invalid", dsl);
