@@ -8,6 +8,9 @@ import com.feeblescholar.db.entities.*;
 import com.feeblescholar.db.storage.*;
 import com.feeblescholar.filehandler.*;
 
+import javax.swing.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -65,6 +68,30 @@ public class Orchestrator {
         }
         databaseCommand.save(directory);
         accountDatabaseCommand.save(directory);
+    }
+
+    /**
+     * Makes closing the window save both databases before exiting. If saving fails, the user can choose to exit
+     * without saving or to keep the window open.
+     */
+    public void exitOnCloseWithSave(JFrame frame) {
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                try {
+                    save();
+                }
+                catch (IOException ioException) {
+                    if (JOptionPane.showConfirmDialog(frame, "Cannot save the database: " + ioException.getMessage()
+                            + "\nExit without saving?", "Save", JOptionPane.YES_NO_OPTION,
+                            JOptionPane.ERROR_MESSAGE) != JOptionPane.YES_OPTION) {
+                        return;
+                    }
+                }
+                System.exit(0);
+            }
+        });
     }
 
     /**

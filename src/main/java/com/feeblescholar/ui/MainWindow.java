@@ -13,6 +13,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableModel;
 import java.awt.*;
+import java.awt.desktop.QuitStrategy;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
@@ -67,7 +68,7 @@ public class MainWindow extends JFrame {
         this.orchestrator = orchestrator;
         this.db = orchestrator.getDatabaseCommand();
         this.accountDb = orchestrator.getAccountDatabaseCommand();
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        orchestrator.exitOnCloseWithSave(this);
 
         // The model rejects invalid edits by throwing, which is shown here instead of being lost on the EDT
         table = new JTable() {
@@ -126,10 +127,15 @@ public class MainWindow extends JFrame {
         menuBar.add(viewMenu);
 
         menuBar.add(Box.createHorizontalGlue());
-        JMenuItem logoutItem = new JMenuItem("Logout");
-        logoutItem.setMaximumSize(logoutItem.getPreferredSize());
-        logoutItem.addActionListener(e -> logout());
-        menuBar.add(logoutItem);
+        // A flat button instead of a menu item, as a menu item directly on the bar is painted with the selection
+        // highlight on hover, which hides its text
+        JButton logoutButton = new JButton("Logout");
+        logoutButton.setBorderPainted(false);
+        logoutButton.setContentAreaFilled(false);
+        logoutButton.setFocusable(false);
+        logoutButton.setMaximumSize(logoutButton.getPreferredSize());
+        logoutButton.addActionListener(e -> logout());
+        menuBar.add(logoutButton);
 
         return menuBar;
     }
@@ -533,6 +539,10 @@ public class MainWindow extends JFrame {
 
     public static void main(String[] args) {
         Orchestrator orchestrator = new Orchestrator();
+        // On macOS, Cmd+Q exits without closing the windows, which would skip the save on close
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_STRATEGY)) {
+            Desktop.getDesktop().setQuitStrategy(QuitStrategy.CLOSE_ALL_WINDOWS);
+        }
         SwingUtilities.invokeLater(() -> {
             if (orchestrator.requiresFirstTimeSetup()) {
                 JOptionPane.showMessageDialog(null, "The account database seems to be empty. A first time setup is required", STORE_MANAGER, JOptionPane.INFORMATION_MESSAGE);

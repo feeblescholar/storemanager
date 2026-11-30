@@ -43,7 +43,7 @@ public class LoginWindow extends JFrame {
             }
         });
 
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        orchestrator.exitOnCloseWithSave(this);
         this.getRootPane().setDefaultButton(loginButton);
         add(jPanel);
     }
