@@ -86,7 +86,6 @@ public class MainWindow extends JFrame {
     private Role.View currentView;
     private transient StoreDTO currentStore;
 
-    // this makes sonar happy
     private static final String STORE = "store";
     private static final String STORE_MANAGER = "StoreManager";
     private static final String CHANGE_PASSWORD = "Change password";
