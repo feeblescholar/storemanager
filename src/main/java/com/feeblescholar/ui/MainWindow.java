@@ -62,6 +62,7 @@ public class MainWindow extends JFrame {
     // this makes sonar happy
     private static final String STORE = "store";
     private static final String STORE_MANAGER = "StoreManager";
+    private static final String CHANGE_PASSWORD = "Change password";
 
     public MainWindow(Orchestrator orchestrator) {
         super(STORE_MANAGER);
@@ -127,17 +128,24 @@ public class MainWindow extends JFrame {
         menuBar.add(viewMenu);
 
         menuBar.add(Box.createHorizontalGlue());
-        // A flat button instead of a menu item, as a menu item directly on the bar is painted with the selection
-        // highlight on hover, which hides its text
-        JButton logoutButton = new JButton("Logout");
-        logoutButton.setBorderPainted(false);
-        logoutButton.setContentAreaFilled(false);
-        logoutButton.setFocusable(false);
-        logoutButton.setMaximumSize(logoutButton.getPreferredSize());
-        logoutButton.addActionListener(e -> logout());
-        menuBar.add(logoutButton);
+        menuBar.add(createBarButton(CHANGE_PASSWORD, this::changePassword));
+        menuBar.add(createBarButton("Logout", this::logout));
 
         return menuBar;
+    }
+
+    /**
+     * A flat button instead of a menu item, as a menu item directly on the bar is painted with the selection
+     * highlight on hover, which hides its text.
+     */
+    private static JButton createBarButton(String text, Runnable action) {
+        JButton button = new JButton(text);
+        button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setFocusable(false);
+        button.setMaximumSize(button.getPreferredSize());
+        button.addActionListener(e -> action.run());
+        return button;
     }
 
     /**
@@ -529,6 +537,48 @@ public class MainWindow extends JFrame {
         catch (IOException e) {
             JOptionPane.showMessageDialog(this, e.getMessage(), "Load", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    /**
+     * The current password is asked again, so an unattended session cannot be taken over.
+     */
+    private void changePassword() {
+        JPasswordField currentField = new JPasswordField();
+        JPasswordField newField = new JPasswordField();
+        JPasswordField confirmField = new JPasswordField();
+        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
+        panel.add(new JLabel("Current password"));
+        panel.add(currentField);
+        panel.add(new JLabel("New password"));
+        panel.add(newField);
+        panel.add(new JLabel("Confirm new password"));
+        panel.add(confirmField);
+        if (JOptionPane.showConfirmDialog(this, panel, CHANGE_PASSWORD, JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        AccountDTO account = accountDb.getCurrentAccount();
+        String newPassword = new String(newField.getPassword());
+        String error = null;
+        if (!account.password().equals(new String(currentField.getPassword()))) {
+            error = "The current password is incorrect.";
+        }
+        else if (newPassword.isEmpty() || Orchestrator.containsReservedCharacters(newPassword)) {
+            error = "The new password cannot be empty or contain the following: # | :";
+        }
+        else if (!newPassword.equals(new String(confirmField.getPassword()))) {
+            error = "The new passwords do not match.";
+        }
+        if (error != null) {
+            JOptionPane.showMessageDialog(this, error, CHANGE_PASSWORD, JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        runAction(() -> {
+            accountDb.updateAccount(new AccountDTO(account.id(), account.username(), newPassword, account.locked(),
+                    account.roleID()));
+            JOptionPane.showMessageDialog(this, "Password changed.", CHANGE_PASSWORD, JOptionPane.INFORMATION_MESSAGE);
+        });
     }
 
     private void logout() {

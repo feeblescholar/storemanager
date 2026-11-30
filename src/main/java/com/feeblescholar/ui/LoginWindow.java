@@ -18,7 +18,6 @@ public class LoginWindow extends JFrame {
         JLabel passLabel = new JLabel("Password");
         JTextField loginField = new JTextField();
         JPasswordField passField = new JPasswordField();
-        passField.setEchoChar('*');
         JButton loginButton = new JButton("Log in");
 
         jPanel.add(loginLabel);
