@@ -68,6 +68,17 @@ public class Orchestrator {
     }
 
     /**
+     * Loads both databases at startup and checks that the account database has an unlocked owner.
+     * @throws IOException If a file is missing or cannot be read.
+     * @throws AccountRules.RuleViolationException If the account database has no unlocked owner.
+     */
+    public void loadAll() throws IOException {
+        accountDatabaseCommand.load(getDataDirectory());
+        accountDatabaseCommand.validateStartup();
+        databaseCommand.load(getDataDirectory());
+    }
+
+    /**
      * Only reloads the store database, as reloading the accounts would log out the current account.
      */
     public void reloadDatabase() throws IOException {

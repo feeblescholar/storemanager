@@ -1,6 +1,7 @@
 package com.feeblescholar.ui;
 
 import com.feeblescholar.accountdb.AccountDatabaseCommand;
+import com.feeblescholar.accountdb.AccountRules;
 import com.feeblescholar.accountdb.entities.AccountDTO;
 import com.feeblescholar.accountdb.entities.Role;
 import com.feeblescholar.db.DatabaseCommand;
@@ -12,7 +13,7 @@ import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableModel;
 import java.awt.*;
 import java.io.IOException;
-import java.nio.file.Path;
+import java.nio.file.NoSuchFileException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -47,9 +48,10 @@ public class MainWindow extends JFrame {
     private final JTable table;
     private Role.View currentView;
     private transient StoreDTO currentStore;
+    private static final String STORE_MANAGER = "StoreManager"; // this makes sonar happy
 
     public MainWindow(Orchestrator orchestrator) {
-        super("StoreManager");
+        super(STORE_MANAGER);
         this.orchestrator = orchestrator;
         this.db = orchestrator.getDatabaseCommand();
         this.accountDb = orchestrator.getAccountDatabaseCommand();
@@ -227,18 +229,22 @@ public class MainWindow extends JFrame {
 
     public static void main(String[] args) {
         Orchestrator orchestrator = new Orchestrator();
-        Path currentPath = Path.of("").resolve("data");
         SwingUtilities.invokeLater(() -> {
             if (orchestrator.requiresFirstTimeSetup()) {
-                JOptionPane.showMessageDialog(null, "The account database seems to be empty. A first time setup is required", "StoreManager", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(null, "The account database seems to be empty. A first time setup is required", STORE_MANAGER, JOptionPane.INFORMATION_MESSAGE);
                 new FirstTimeSetupWindow(orchestrator).setVisible(true);
             }
             else {
+                // Both are fatal, as the data files are assumed to be only written by the application
                 try {
-                    orchestrator.getAccountDatabaseCommand().load(currentPath.toFile());
-                    orchestrator.getDatabaseCommand().load(currentPath.toFile()); /* we temporarily load here */
+                    orchestrator.loadAll();
                 }
-                catch (IOException ioException) {
+                catch (NoSuchFileException e) {
+                    JOptionPane.showMessageDialog(null, "Cannot load the database: Missing file: " + e.getMessage(), STORE_MANAGER, JOptionPane.ERROR_MESSAGE);
+                    System.exit(1);
+                }
+                catch (IOException | AccountRules.RuleViolationException e) {
+                    JOptionPane.showMessageDialog(null, "Cannot load the database: " + e.getMessage(), STORE_MANAGER, JOptionPane.ERROR_MESSAGE);
                     System.exit(1);
                 }
                 new LoginWindow(orchestrator).setVisible(true);
