@@ -86,6 +86,8 @@ public interface AccountDatabaseCommand {
 
     void unassignAccountFromStore(@NotNull StoreDTO storeDTO, @NotNull AccountDTO accountDTO) throws NoSuchEntityException;
 
+    void unassignAllFromStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException;
+
     List<String> listAccountStores(@NotNull AccountDTO accountDTO) throws NoSuchEntityException;
 
     /**
