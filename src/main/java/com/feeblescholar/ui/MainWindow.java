@@ -128,24 +128,18 @@ public class MainWindow extends JFrame {
         menuBar.add(viewMenu);
 
         menuBar.add(Box.createHorizontalGlue());
-        menuBar.add(createBarButton(CHANGE_PASSWORD, this::changePassword));
-        menuBar.add(createBarButton("Logout", this::logout));
+        JMenu accountMenu = new JMenu(accountDb.getCurrentAccount().username());
+        JMenuItem changePasswordItem = new JMenuItem(CHANGE_PASSWORD);
+        changePasswordItem.addActionListener(e -> changePassword());
+        JMenuItem logoutItem = new JMenuItem("Logout");
+        logoutItem.addActionListener(e -> logout());
+        accountMenu.add(changePasswordItem);
+        accountMenu.add(logoutItem);
+        // Opens towards the left, as it is on the right edge and would stick out of the window otherwise
+        accountMenu.applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        menuBar.add(accountMenu);
 
         return menuBar;
-    }
-
-    /**
-     * A flat button instead of a menu item, as a menu item directly on the bar is painted with the selection
-     * highlight on hover, which hides its text.
-     */
-    private static JButton createBarButton(String text, Runnable action) {
-        JButton button = new JButton(text);
-        button.setBorderPainted(false);
-        button.setContentAreaFilled(false);
-        button.setFocusable(false);
-        button.setMaximumSize(button.getPreferredSize());
-        button.addActionListener(e -> action.run());
-        return button;
     }
 
     /**
