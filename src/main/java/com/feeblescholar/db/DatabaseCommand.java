@@ -69,4 +69,10 @@ import java.util.List;
      void removeEmployee(@NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException;
 
      void removeProduct(@NotNull ProductDTO productDTO) throws NoSuchEntityException;
+
+     /**
+      * The gross profits are maintained by the database: each store has one, recalculated as the sum of
+      * <i>items sold * (selling price - purchase price)</i> over its inventory whenever it changes.
+      */
+     List<StoreGrossProfitDTO> listStoreGrossProfits();
 }

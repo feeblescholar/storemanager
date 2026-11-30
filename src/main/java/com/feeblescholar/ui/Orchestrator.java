@@ -38,7 +38,8 @@ public class Orchestrator {
         StorageCommand<ProductDTO> productStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.PRODUCT);
         JunctionCommand<RelationDTO> storeEmployeeJunction = storageFactory.createJunction();
         JunctionCommand<InventoryRelationDTO> inventoryJunction = storageFactory.createInventoryJunction();
-        databaseCommand = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction, fileHandler);
+        StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.STORE_GROSS_PROFIT);
+        databaseCommand = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction, storeGrossProfitStorage, fileHandler);
 
     }
 

@@ -19,12 +19,14 @@ public class DatabaseFacade implements DatabaseCommand {
     private static final String PRODUCT_FILE = "product";
     private static final String STORE_EMPLOYEE_FILE = "store_employee";
     private static final String INVENTORY_FILE = "inventory";
+    private static final String STORE_GROSS_PROFIT_FILE = "store_gross_profit";
 
     StorageCommand<StoreDTO> storeStorage;
     StorageCommand<EmployeeDTO> employeeStorage;
     StorageCommand<ProductDTO> productStorage;
     JunctionCommand<RelationDTO> storeEmployeeJunction;
     JunctionCommand<InventoryRelationDTO> inventoryJunction;
+    StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage;
     FileHandler fileHandler;
 
     private void validateStoreEmployeeRelation(RelationalDTO relation) throws NoSuchEntityException {
@@ -53,22 +55,26 @@ public class DatabaseFacade implements DatabaseCommand {
                           @NotNull StorageCommand<ProductDTO> productStorage,
                           @NotNull JunctionCommand<RelationDTO> storeEmployeeJunction,
                           @NotNull JunctionCommand<InventoryRelationDTO> inventoryJunction,
+                          @NotNull StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage,
                           @NotNull FileHandler fileHandler) {
         this.storeStorage = storeStorage;
         this.employeeStorage = employeeStorage;
         this.productStorage = productStorage;
         this.storeEmployeeJunction = storeEmployeeJunction;
         this.inventoryJunction = inventoryJunction;
+        this.storeGrossProfitStorage = storeGrossProfitStorage;
         this.fileHandler = fileHandler;
     }
 
     private void replaceContents(@NotNull String stores, @NotNull String employees, @NotNull String products,
-                                 @NotNull String storeEmployees, @NotNull String inventory) {
+                                 @NotNull String storeEmployees, @NotNull String inventory,
+                                 @NotNull String storeGrossProfits) {
         storeStorage.fromDSL(stores);
         employeeStorage.fromDSL(employees);
         productStorage.fromDSL(products);
         storeEmployeeJunction.fromDSL(storeEmployees);
         inventoryJunction.fromDSL(inventory);
+        storeGrossProfitStorage.fromDSL(storeGrossProfits);
     }
 
     @Override
@@ -78,15 +84,16 @@ public class DatabaseFacade implements DatabaseCommand {
         String products = fileHandler.readFromDirectory(directory, PRODUCT_FILE);
         String storeEmployees = fileHandler.readFromDirectory(directory, STORE_EMPLOYEE_FILE);
         String inventory = fileHandler.readFromDirectory(directory, INVENTORY_FILE);
+        String storeGrossProfits = fileHandler.readFromDirectory(directory, STORE_GROSS_PROFIT_FILE);
 
         // A parser can still fail halfway through (e.g. on a hand-edited file), so the old contents are restored.
         String[] backup = {storeStorage.toDSL(), employeeStorage.toDSL(), productStorage.toDSL(),
-                storeEmployeeJunction.toDSL(), inventoryJunction.toDSL()};
+                storeEmployeeJunction.toDSL(), inventoryJunction.toDSL(), storeGrossProfitStorage.toDSL()};
         try {
-            replaceContents(stores, employees, products, storeEmployees, inventory);
+            replaceContents(stores, employees, products, storeEmployees, inventory, storeGrossProfits);
         }
         catch (RuntimeException e) {
-            replaceContents(backup[0], backup[1], backup[2], backup[3], backup[4]);
+            replaceContents(backup[0], backup[1], backup[2], backup[3], backup[4], backup[5]);
             throw new IOException("Invalid data in " + directory + ": " + e.getMessage(), e);
         }
     }
@@ -98,11 +105,40 @@ public class DatabaseFacade implements DatabaseCommand {
         fileHandler.writeToDirectory(directory, PRODUCT_FILE, productStorage.toDSL());
         fileHandler.writeToDirectory(directory, STORE_EMPLOYEE_FILE, storeEmployeeJunction.toDSL());
         fileHandler.writeToDirectory(directory, INVENTORY_FILE, inventoryJunction.toDSL());
+        fileHandler.writeToDirectory(directory, STORE_GROSS_PROFIT_FILE, storeGrossProfitStorage.toDSL());
+    }
+
+    /**
+     * Recalculates the gross profit of the store as the sum of <i>items sold * (selling price - purchase price)</i>
+     * over its inventory, creating its entry on the first calculation. Called whenever the inventory or a price changes.
+     */
+    private void recalculateGrossProfit(@NotNull String storeID) {
+        double grossProfit = inventoryJunction.getRelationsWithParent(storeID).stream()
+                .mapToDouble(r -> {
+                    ProductDTO product = productStorage.read(r.uuid2());
+                    return r.itemsSold() * (product.sellingPrice() - product.purchasePrice());
+                })
+                .sum();
+        storeGrossProfitStorage.readAll().stream().filter(p -> p.storeID().equals(storeID)).findFirst()
+                .ifPresentOrElse(
+                        p -> storeGrossProfitStorage.update(p.id(), new StoreGrossProfitDTO(p.id(), storeID, grossProfit)),
+                        () -> storeGrossProfitStorage.create(new StoreGrossProfitDTO(null, storeID, grossProfit)));
+    }
+
+    /**
+     * @return The IDs of the stores that have the product in their inventory.
+     */
+    private List<String> storesWithProduct(@NotNull String productID) {
+        return inventoryJunction.getRelationsWithChild(productID).stream().map(InventoryRelationDTO::uuid1).toList();
     }
 
     @Override
     public void addStore(@NotNull StoreDTO storeDTO) {
         storeStorage.create(storeDTO);
+        // The storage generates the ID, so the new store is found as the one without a gross profit
+        List<String> withGrossProfit = storeGrossProfitStorage.readAll().stream().map(StoreGrossProfitDTO::storeID).toList();
+        storeStorage.readAll().stream().map(StoreDTO::id).filter(id -> !withGrossProfit.contains(id))
+                .forEach(this::recalculateGrossProfit);
     }
 
     @Override
@@ -161,6 +197,7 @@ public class DatabaseFacade implements DatabaseCommand {
         final InventoryRelationDTO inventory = new InventoryRelation(storeDTO.id(), productDTO.id()).toDTO();
         validateStoreProductRelation(inventory);
         inventoryJunction.addRelation(inventory);
+        recalculateGrossProfit(storeDTO.id());
     }
 
     @Override
@@ -168,6 +205,7 @@ public class DatabaseFacade implements DatabaseCommand {
         final RelationDTO relation = new RelationDTO(null, storeDTO.id(), productDTO.id());
         validateStoreProductRelation(relation);
         inventoryJunction.removeRelation(relation.uuid1(), relation.uuid2());
+        recalculateGrossProfit(storeDTO.id());
     }
 
     @Override
@@ -195,6 +233,7 @@ public class DatabaseFacade implements DatabaseCommand {
         catch (NoSuchElementException nse) {
             throw new NoSuchEntityException("Product is not in the given store.");
         }
+        recalculateGrossProfit(inventoryDTO.uuid1());
     }
 
     @Override
@@ -225,6 +264,7 @@ public class DatabaseFacade implements DatabaseCommand {
         catch (NoSuchElementException nse) {
             throw new NoSuchEntityException("Product does not exist with the given ID.");
         }
+        storesWithProduct(productDTO.id()).forEach(this::recalculateGrossProfit);
     }
 
     @Override
@@ -237,6 +277,8 @@ public class DatabaseFacade implements DatabaseCommand {
         }
         storeEmployeeJunction.removeAllChildren(storeDTO.id());
         inventoryJunction.removeAllChildren(storeDTO.id());
+        storeGrossProfitStorage.readAll().stream().filter(p -> storeDTO.id().equals(p.storeID()))
+                .forEach(p -> storeGrossProfitStorage.delete(p.id()));
     }
 
     @Override
@@ -252,6 +294,8 @@ public class DatabaseFacade implements DatabaseCommand {
 
     @Override
     public void removeProduct(@NotNull ProductDTO productDTO) throws NoSuchEntityException {
+        // Collected before the inventory is cleaned up, as the relations are needed to know the affected stores
+        List<String> affectedStores = storesWithProduct(productDTO.id());
         try {
             productStorage.delete(productDTO.id());
         }
@@ -259,5 +303,11 @@ public class DatabaseFacade implements DatabaseCommand {
             throw new NoSuchEntityException("Product does not exist with the given ID.");
         }
         inventoryJunction.removeIfHasChild(productDTO.id());
+        affectedStores.forEach(this::recalculateGrossProfit);
+    }
+
+    @Override
+    public List<StoreGrossProfitDTO> listStoreGrossProfits() {
+        return storeGrossProfitStorage.readAll();
     }
 }
