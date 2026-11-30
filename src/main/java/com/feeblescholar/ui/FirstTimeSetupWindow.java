@@ -2,8 +2,15 @@ package com.feeblescholar.ui;
 
 import com.feeblescholar.accountdb.AccountDatabaseCommand;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import java.awt.GridLayout;
 import java.io.IOException;
 
 public class FirstTimeSetupWindow extends JFrame {
@@ -33,17 +40,21 @@ public class FirstTimeSetupWindow extends JFrame {
             String str = new String(passField.getPassword());
             String dialogueTitle = "Credentials manager";
             if (Orchestrator.containsReservedCharacters(str)) {
-                JOptionPane.showMessageDialog(null, "The password cannot contain the following: # | :", dialogueTitle, JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(null, "The password cannot contain the following: # | :", dialogueTitle,
+                        JOptionPane.ERROR_MESSAGE);
             }
             else {
                 accountDatabaseCommand.createFirstOwner(loginField.getText(), str);
                 try {
                     orchestrator.save();
-                } catch (IOException ioException) {
-                    JOptionPane.showMessageDialog(null, "[FATAL] " + ioException.getMessage(), dialogueTitle, JOptionPane.ERROR_MESSAGE);
+                }
+                catch (IOException e) {
+                    JOptionPane.showMessageDialog(null, "[FATAL] " + e.getMessage(), dialogueTitle,
+                            JOptionPane.ERROR_MESSAGE);
                     System.exit(1);
                 }
-                JOptionPane.showMessageDialog(null, "Account creation is successful", dialogueTitle, JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(null, "Account creation is successful", dialogueTitle,
+                        JOptionPane.INFORMATION_MESSAGE);
                 this.dispose();
                 new LoginWindow(orchestrator).setVisible(true);
             }

@@ -1,5 +1,7 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * The gross profit of a store, calculated from its inventory. It refers to the store by ID, as names can change.
  */
@@ -11,7 +13,7 @@ public class StoreGrossProfit extends AbstractEntity implements Transferable<Sto
         super();
     }
 
-    public StoreGrossProfit(String storeID, double grossProfit) {
+    public StoreGrossProfit(@NotNull String storeID, double grossProfit) {
         super();
         this.storeID = storeID;
         this.grossProfit = grossProfit;
@@ -23,7 +25,7 @@ public class StoreGrossProfit extends AbstractEntity implements Transferable<Sto
     }
 
     @Override
-    public void updateFromDTO(StoreGrossProfitDTO storeGrossProfitDTO) {
+    public void updateFromDTO(@NotNull StoreGrossProfitDTO storeGrossProfitDTO) {
         this.storeID = storeGrossProfitDTO.storeID();
         this.grossProfit = storeGrossProfitDTO.grossProfit();
     }
@@ -32,7 +34,7 @@ public class StoreGrossProfit extends AbstractEntity implements Transferable<Sto
         return storeID;
     }
 
-    public void setStoreID(String storeID) {
+    public void setStoreID(@NotNull String storeID) {
         this.storeID = storeID;
     }
 

@@ -1,12 +1,14 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 public class Relation extends AbstractRelation implements Transferable<RelationDTO> {
 
     public Relation() {
         super(null, null);
     }
 
-    public Relation(String uuid1, String uuid2) {
+    public Relation(@NotNull String uuid1, @NotNull String uuid2) {
         super(uuid1, uuid2);
     }
 
@@ -16,7 +18,7 @@ public class Relation extends AbstractRelation implements Transferable<RelationD
     }
 
     @Override
-    public void updateFromDTO(RelationDTO newData) {
+    public void updateFromDTO(@NotNull RelationDTO newData) {
         this.uuid1 = newData.uuid1();
         this.uuid2 = newData.uuid2();
     }

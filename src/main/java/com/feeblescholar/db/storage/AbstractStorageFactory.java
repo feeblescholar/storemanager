@@ -1,6 +1,13 @@
 package com.feeblescholar.db.storage;
 
-import com.feeblescholar.db.entities.*;
+import com.feeblescholar.db.entities.Employee;
+import com.feeblescholar.db.entities.InventoryRelation;
+import com.feeblescholar.db.entities.InventoryRelationDTO;
+import com.feeblescholar.db.entities.Product;
+import com.feeblescholar.db.entities.Relation;
+import com.feeblescholar.db.entities.RelationDTO;
+import com.feeblescholar.db.entities.Store;
+import com.feeblescholar.db.entities.StoreGrossProfit;
 import org.jetbrains.annotations.NotNull;
 
 public interface AbstractStorageFactory {
@@ -27,8 +34,9 @@ public interface AbstractStorageFactory {
     StoreStorage createStoreStorage(@NotNull ContainerDSLParser<Store> customParser,
                                            @NotNull ContainerDSLGenerator<Store> customGenerator);
 
-    StoreGrossProfitStorage createStoreGrossProfitStorage(@NotNull ContainerDSLParser<StoreGrossProfit> customParser,
-                                                          @NotNull ContainerDSLGenerator<StoreGrossProfit> customGenerator);
+    StoreGrossProfitStorage createStoreGrossProfitStorage(
+            @NotNull ContainerDSLParser<StoreGrossProfit> customParser,
+            @NotNull ContainerDSLGenerator<StoreGrossProfit> customGenerator);
 
     Junction<Relation, RelationDTO> createJunction(@NotNull ContainerDSLParser<Relation> customParser,
                                                    @NotNull ContainerDSLGenerator<Relation> customGenerator);

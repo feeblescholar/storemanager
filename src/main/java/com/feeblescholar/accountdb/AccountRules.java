@@ -24,7 +24,7 @@ public class AccountRules {
      * The acting account is not allowed to perform the operation.
      */
     public static class PermissionDeniedException extends RuntimeException {
-        PermissionDeniedException(String message) {
+        PermissionDeniedException(@NotNull String message) {
             super(message);
         }
     }
@@ -33,7 +33,7 @@ public class AccountRules {
      * The operation would leave the account database in an invalid state.
      */
     public static class RuleViolationException extends RuntimeException {
-        RuleViolationException(String message) {
+        RuleViolationException(@NotNull String message) {
             super(message);
         }
     }

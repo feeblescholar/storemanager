@@ -52,7 +52,8 @@ public class AccountStorage extends AbstractStorage<Account> implements StorageC
     }
 
     public List<AccountDTO> readAllWithRole(@NotNull String roleID) {
-        return storage.values().stream().filter(a -> roleID.equals(a.getRoleID())).map(Account::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().filter(a -> roleID.equals(a.getRoleID())).map(Account::toDTO)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override

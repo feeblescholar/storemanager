@@ -56,8 +56,8 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
         try {
             return operation.get();
         }
-        catch (NoSuchElementException nse) {
-            throw new NoSuchEntityException(nse.getMessage());
+        catch (NoSuchElementException e) {
+            throw new NoSuchEntityException(e.getMessage());
         }
     }
 
@@ -128,7 +128,7 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
         try {
             account = accountStorage.readByUsername(username);
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new AuthenticationException("Invalid username or password.");
         }
         if (!account.password().equals(password)) {
@@ -226,7 +226,8 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
     }
 
     @Override
-    public void assignAccountToStore(@NotNull StoreDTO storeDTO, @NotNull AccountDTO accountDTO) throws NoSuchEntityException {
+    public void assignAccountToStore(@NotNull StoreDTO storeDTO,
+                                     @NotNull AccountDTO accountDTO) throws NoSuchEntityException {
         resolve(() -> {
             rules.checkStoreAssignment(requireLogin(), storeDTO.id(), accountDTO.id());
             accountStoreJunction.addRelation(new RelationDTO(null, storeDTO.id(), accountDTO.id()));
@@ -234,7 +235,8 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
     }
 
     @Override
-    public void unassignAccountFromStore(@NotNull StoreDTO storeDTO, @NotNull AccountDTO accountDTO) throws NoSuchEntityException {
+    public void unassignAccountFromStore(@NotNull StoreDTO storeDTO,
+                                         @NotNull AccountDTO accountDTO) throws NoSuchEntityException {
         resolve(() -> {
             rules.checkStoreAssignment(requireLogin(), storeDTO.id(), accountDTO.id());
             accountStoreJunction.removeRelation(storeDTO.id(), accountDTO.id());
@@ -261,6 +263,7 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
     public List<StoreDTO> listStoresWithoutManager(@NotNull List<StoreDTO> stores) {
         requireLogin();
         List<String> withoutManager = rules.storesWithoutManager(stores.stream().map(StoreDTO::id).toList());
-        return stores.stream().filter(s -> withoutManager.contains(s.id())).collect(Collectors.toCollection(ArrayList::new));
+        return stores.stream().filter(s -> withoutManager.contains(s.id()))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 }

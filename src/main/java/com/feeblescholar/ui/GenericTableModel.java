@@ -5,7 +5,12 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.RecordComponent;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -50,7 +55,8 @@ public class GenericTableModel<T extends Record> extends AbstractTableModel {
         try {
             canonicalConstructor = referenceClass.getDeclaredConstructor(
                     Arrays.stream(referenceRecord).map(RecordComponent::getType).toArray(Class<?>[]::new));
-        } catch (NoSuchMethodException e) {
+        }
+        catch (NoSuchMethodException e) {
             throw new IllegalArgumentException("Record has no canonical constructor: " + referenceClass.getName(), e);
         }
     }
@@ -73,7 +79,8 @@ public class GenericTableModel<T extends Record> extends AbstractTableModel {
     public Object getValueAt(int rowIndex, int columnIndex) {
         try {
             return referenceRecord[columnIndex].getAccessor().invoke(data.get(rowIndex));
-        } catch (IllegalAccessException | InvocationTargetException e) {
+        }
+        catch (IllegalAccessException | InvocationTargetException e) {
             throw new RuntimeException(e);
         }
     }
@@ -109,9 +116,11 @@ public class GenericTableModel<T extends Record> extends AbstractTableModel {
         T edited;
         try {
             edited = canonicalConstructor.newInstance(components);
-        } catch (InstantiationException | IllegalAccessException e) {
+        }
+        catch (InstantiationException | IllegalAccessException e) {
             throw new RuntimeException(e);
-        } catch (InvocationTargetException e) {
+        }
+        catch (InvocationTargetException e) {
             // Rethrow what the record's constructor threw, not the reflection wrapper
             if (e.getCause() instanceof RuntimeException cause) {
                 throw cause;

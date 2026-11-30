@@ -1,14 +1,31 @@
 package com.feeblescholar.ui;
 
-import com.feeblescholar.accountdb.*;
+import com.feeblescholar.accountdb.AccountDatabaseCommand;
+import com.feeblescholar.accountdb.AccountDatabaseFacade;
 import com.feeblescholar.accountdb.entities.Role;
-import com.feeblescholar.accountdb.storage.*;
-import com.feeblescholar.db.*;
-import com.feeblescholar.db.entities.*;
-import com.feeblescholar.db.storage.*;
-import com.feeblescholar.filehandler.*;
+import com.feeblescholar.accountdb.storage.AbstractAccountStorageFactory;
+import com.feeblescholar.accountdb.storage.AccountStorage;
+import com.feeblescholar.accountdb.storage.DefaultAccountStorageFactory;
+import com.feeblescholar.accountdb.storage.RoleStorage;
+import com.feeblescholar.db.DatabaseCommand;
+import com.feeblescholar.db.DatabaseFacade;
+import com.feeblescholar.db.entities.EmployeeDTO;
+import com.feeblescholar.db.entities.InventoryRelationDTO;
+import com.feeblescholar.db.entities.ProductDTO;
+import com.feeblescholar.db.entities.RelationDTO;
+import com.feeblescholar.db.entities.StoreDTO;
+import com.feeblescholar.db.entities.StoreGrossProfitDTO;
+import com.feeblescholar.db.storage.AbstractStorageFactory;
+import com.feeblescholar.db.storage.DefaultStorageFactory;
+import com.feeblescholar.db.storage.JunctionCommand;
+import com.feeblescholar.db.storage.StorageCommand;
+import com.feeblescholar.filehandler.AbstractFileHandlerFactory;
+import com.feeblescholar.filehandler.FileHandler;
+import com.feeblescholar.filehandler.FileHandlerFactory;
 
-import javax.swing.*;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.WindowConstants;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
@@ -32,14 +49,19 @@ public class Orchestrator {
         RoleStorage roleStorage = accountStorageFactory.createRoleStorage();
         JunctionCommand<RelationDTO> accountStoreJunction = storageFactory.createJunction();
         FileHandler fileHandler = fileHandlerFactory.createFileHandler(AbstractFileHandlerFactory.FileType.XML);
-        accountDatabaseCommand = new AccountDatabaseFacade(accountStorage, roleStorage, accountStoreJunction, fileHandler);
+        accountDatabaseCommand = new AccountDatabaseFacade(accountStorage, roleStorage, accountStoreJunction,
+                fileHandler);
         StorageCommand<StoreDTO> storeStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.STORE);
-        StorageCommand<EmployeeDTO> employeeStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.EMPLOYEE);
-        StorageCommand<ProductDTO> productStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.PRODUCT);
+        StorageCommand<EmployeeDTO> employeeStorage = storageFactory.createStorage(
+                AbstractStorageFactory.StorageType.EMPLOYEE);
+        StorageCommand<ProductDTO> productStorage = storageFactory.createStorage(
+                AbstractStorageFactory.StorageType.PRODUCT);
         JunctionCommand<RelationDTO> storeEmployeeJunction = storageFactory.createJunction();
         JunctionCommand<InventoryRelationDTO> inventoryJunction = storageFactory.createInventoryJunction();
-        StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.STORE_GROSS_PROFIT);
-        databaseCommand = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction, storeGrossProfitStorage, fileHandler);
+        StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage = storageFactory.createStorage(
+                AbstractStorageFactory.StorageType.STORE_GROSS_PROFIT);
+        databaseCommand = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction,
+                inventoryJunction, storeGrossProfitStorage, fileHandler);
 
     }
 
@@ -79,12 +101,12 @@ public class Orchestrator {
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override
-            public void windowClosing(WindowEvent e) {
+            public void windowClosing(WindowEvent event) {
                 try {
                     save();
                 }
-                catch (IOException ioException) {
-                    if (JOptionPane.showConfirmDialog(frame, "Cannot save the database: " + ioException.getMessage()
+                catch (IOException e) {
+                    if (JOptionPane.showConfirmDialog(frame, "Cannot save the database: " + e.getMessage()
                             + "\nExit without saving?", "Save", JOptionPane.YES_NO_OPTION,
                             JOptionPane.ERROR_MESSAGE) != JOptionPane.YES_OPTION) {
                         return;

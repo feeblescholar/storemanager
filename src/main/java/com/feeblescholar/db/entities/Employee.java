@@ -1,5 +1,7 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.time.LocalDate;
 
 public class Employee extends AbstractEntity implements Transferable<EmployeeDTO> {
@@ -15,8 +17,8 @@ public class Employee extends AbstractEntity implements Transferable<EmployeeDTO
         super();
     }
 
-    public Employee(String name, String position, int salary, boolean hasTaxExemption, String exemptionName,
-                    LocalDate dateJoined, LocalDate dateTerminated) {
+    public Employee(@NotNull String name, @NotNull String position, int salary, boolean hasTaxExemption,
+                    String exemptionName, @NotNull LocalDate dateJoined, LocalDate dateTerminated) {
         super();
         this.name = name;
         this.position = position;
@@ -33,7 +35,7 @@ public class Employee extends AbstractEntity implements Transferable<EmployeeDTO
     }
 
     @Override
-    public void updateFromDTO(EmployeeDTO employeeDTO) {
+    public void updateFromDTO(@NotNull EmployeeDTO employeeDTO) {
         name = employeeDTO.name();
         position = employeeDTO.position();
         salary = employeeDTO.salary();
@@ -47,7 +49,7 @@ public class Employee extends AbstractEntity implements Transferable<EmployeeDTO
         return name;
     }
 
-    public void setName(String name) {
+    public void setName(@NotNull String name) {
         this.name = name;
     }
 
@@ -55,7 +57,7 @@ public class Employee extends AbstractEntity implements Transferable<EmployeeDTO
         return position;
     }
 
-    public void setPosition(String position) {
+    public void setPosition(@NotNull String position) {
         this.position = position;
     }
 
@@ -87,7 +89,7 @@ public class Employee extends AbstractEntity implements Transferable<EmployeeDTO
         return dateJoined;
     }
 
-    public void setDateJoined(LocalDate dateJoined) {
+    public void setDateJoined(@NotNull LocalDate dateJoined) {
         this.dateJoined = dateJoined;
     }
 

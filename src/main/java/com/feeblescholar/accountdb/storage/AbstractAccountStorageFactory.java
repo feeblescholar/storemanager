@@ -30,6 +30,7 @@ public interface AbstractAccountStorageFactory {
     /**
      * @see #createAccountStoreJunction()
      */
-    Junction<Relation, RelationDTO> createAccountStoreJunction(@NotNull ContainerDSLParser<Relation> customParser,
-                                                               @NotNull ContainerDSLGenerator<Relation> customGenerator);
+    Junction<Relation, RelationDTO> createAccountStoreJunction(
+            @NotNull ContainerDSLParser<Relation> customParser,
+            @NotNull ContainerDSLGenerator<Relation> customGenerator);
 }

@@ -1,5 +1,7 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 public class Store extends AbstractEntity implements Transferable<StoreDTO> {
     private String name;
     private String address;
@@ -8,7 +10,7 @@ public class Store extends AbstractEntity implements Transferable<StoreDTO> {
         super();
     }
 
-    public Store(String name, String address) {
+    public Store(@NotNull String name, @NotNull String address) {
         super();
         this.name = name;
         this.address = address;
@@ -20,7 +22,7 @@ public class Store extends AbstractEntity implements Transferable<StoreDTO> {
     }
 
     @Override
-    public void updateFromDTO(StoreDTO storeDTO) {
+    public void updateFromDTO(@NotNull StoreDTO storeDTO) {
         this.name = storeDTO.name();
         this.address = storeDTO.address();
     }
@@ -29,7 +31,7 @@ public class Store extends AbstractEntity implements Transferable<StoreDTO> {
         return name;
     }
 
-    public void setName(String name) {
+    public void setName(@NotNull String name) {
         this.name = name;
     }
 
@@ -37,7 +39,7 @@ public class Store extends AbstractEntity implements Transferable<StoreDTO> {
         return address;
     }
 
-    public void setAddress(String address) {
+    public void setAddress(@NotNull String address) {
         this.address = address;
     }
 }

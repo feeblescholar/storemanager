@@ -1,8 +1,15 @@
 package com.feeblescholar.db;
 
-import com.feeblescholar.accountdb.storage.*;
-import com.feeblescholar.accountdb.*;
-import com.feeblescholar.accountdb.entities.*;
+import com.feeblescholar.accountdb.AccountDatabaseCommand;
+import com.feeblescholar.accountdb.AccountDatabaseFacade;
+import com.feeblescholar.accountdb.AccountRules;
+import com.feeblescholar.accountdb.entities.AccountDTO;
+import com.feeblescholar.accountdb.entities.Role;
+import com.feeblescholar.accountdb.entities.RoleDTO;
+import com.feeblescholar.accountdb.storage.AbstractAccountStorageFactory;
+import com.feeblescholar.accountdb.storage.AccountStorage;
+import com.feeblescholar.accountdb.storage.DefaultAccountStorageFactory;
+import com.feeblescholar.accountdb.storage.RoleStorage;
 import com.feeblescholar.db.entities.RelationDTO;
 import com.feeblescholar.db.entities.StoreDTO;
 import com.feeblescholar.db.storage.AbstractStorageFactory;
@@ -11,7 +18,9 @@ import com.feeblescholar.db.storage.JunctionCommand;
 import com.feeblescholar.filehandler.AbstractFileHandlerFactory;
 import com.feeblescholar.filehandler.FileHandler;
 import com.feeblescholar.filehandler.FileHandlerFactory;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -69,12 +78,12 @@ public class AccountDatabaseUnitTest {
         accountDatabaseFacade.addAccount(new AccountDTO(null, "varga.bence", "stocker2", false, stockerID));
 
         // Gábor manages Central and Westend, Eszter (locked) manages Debrecen, so Debrecen has no active manager
-        accountDatabaseFacade.assignAccountToStore(stores.get(0), accountStorage.readByUsername("toth.gabor"));
+        accountDatabaseFacade.assignAccountToStore(stores.getFirst(), accountStorage.readByUsername("toth.gabor"));
         accountDatabaseFacade.assignAccountToStore(stores.get(1), accountStorage.readByUsername("toth.gabor"));
         accountDatabaseFacade.assignAccountToStore(stores.get(2), accountStorage.readByUsername("szabo.eszter"));
         // Central: Anna, Bence | Westend: Péter, Lili (locked), Bence
-        accountDatabaseFacade.assignAccountToStore(stores.get(0), accountStorage.readByUsername("kiss.anna"));
-        accountDatabaseFacade.assignAccountToStore(stores.get(0), accountStorage.readByUsername("varga.bence"));
+        accountDatabaseFacade.assignAccountToStore(stores.getFirst(), accountStorage.readByUsername("kiss.anna"));
+        accountDatabaseFacade.assignAccountToStore(stores.getFirst(), accountStorage.readByUsername("varga.bence"));
         accountDatabaseFacade.assignAccountToStore(stores.get(1), accountStorage.readByUsername("nagy.peter"));
         accountDatabaseFacade.assignAccountToStore(stores.get(1), accountStorage.readByUsername("kovacs.lili"));
         accountDatabaseFacade.assignAccountToStore(stores.get(1), accountStorage.readByUsername("varga.bence"));

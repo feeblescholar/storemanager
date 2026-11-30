@@ -26,12 +26,14 @@ public class Junction<T extends AbstractRelation & Transferable<D>, D extends Re
         return storage.values().stream()
                 .filter(r -> r.getUUID1().equals(parentUUID) && r.getUUID2().equals(childUUID))
                 .findFirst()
-                .orElseThrow(() -> new NoSuchElementException("No relation between " + parentUUID + " and " + childUUID));
+                .orElseThrow(() -> new NoSuchElementException(
+                        "No relation between " + parentUUID + " and " + childUUID));
     }
 
     @Override
     public void addRelation(@NotNull D dto) {
-        if (storage.values().stream().anyMatch(r -> r.getUUID1().equals(dto.uuid1()) && r.getUUID2().equals(dto.uuid2()))) {
+        if (storage.values().stream()
+                .anyMatch(r -> r.getUUID1().equals(dto.uuid1()) && r.getUUID2().equals(dto.uuid2()))) {
             throw new IllegalStateException("Relation already exists between " + dto.uuid1() + " and " + dto.uuid2());
         }
         T relation = relationFactory.get();
@@ -46,12 +48,14 @@ public class Junction<T extends AbstractRelation & Transferable<D>, D extends Re
 
     @Override
     public List<D> getRelationsWithParent(@NotNull String parentUUID) {
-        return storage.values().stream().filter(r -> r.getUUID1().equals(parentUUID)).map(T::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().filter(r -> r.getUUID1().equals(parentUUID)).map(T::toDTO)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
     public List<D> getRelationsWithChild(@NotNull String childUUID) {
-        return storage.values().stream().filter(r -> r.getUUID2().equals(childUUID)).map(T::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().filter(r -> r.getUUID2().equals(childUUID)).map(T::toDTO)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override

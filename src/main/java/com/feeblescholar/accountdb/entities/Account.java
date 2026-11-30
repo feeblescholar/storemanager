@@ -2,6 +2,7 @@ package com.feeblescholar.accountdb.entities;
 
 import com.feeblescholar.db.entities.AbstractEntity;
 import com.feeblescholar.db.entities.Transferable;
+import org.jetbrains.annotations.NotNull;
 
 public class Account extends AbstractEntity implements Transferable<AccountDTO> {
     private String username;
@@ -13,7 +14,7 @@ public class Account extends AbstractEntity implements Transferable<AccountDTO> 
         super();
     }
 
-    public Account(String username, String password, String roleID) {
+    public Account(@NotNull String username, @NotNull String password, @NotNull String roleID) {
         super();
         this.username = username;
         this.password = password;
@@ -29,7 +30,7 @@ public class Account extends AbstractEntity implements Transferable<AccountDTO> 
      * Updates the password, lock state and role. The username is fixed after creation.
      */
     @Override
-    public void updateFromDTO(AccountDTO accountDTO) {
+    public void updateFromDTO(@NotNull AccountDTO accountDTO) {
         password = accountDTO.password();
         locked = accountDTO.locked();
         roleID = accountDTO.roleID();
@@ -39,7 +40,7 @@ public class Account extends AbstractEntity implements Transferable<AccountDTO> 
         return username;
     }
 
-    public void setUsername(String username) {
+    public void setUsername(@NotNull String username) {
         this.username = username;
     }
 
@@ -47,7 +48,7 @@ public class Account extends AbstractEntity implements Transferable<AccountDTO> 
         return password;
     }
 
-    public void setPassword(String password) {
+    public void setPassword(@NotNull String password) {
         this.password = password;
     }
 
@@ -63,7 +64,7 @@ public class Account extends AbstractEntity implements Transferable<AccountDTO> 
         return roleID;
     }
 
-    public void setRoleID(String roleID) {
+    public void setRoleID(@NotNull String roleID) {
         this.roleID = roleID;
     }
 }

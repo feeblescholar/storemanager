@@ -1,7 +1,15 @@
 package com.feeblescholar.db;
 
-import com.feeblescholar.db.entities.*;
-import com.feeblescholar.db.storage.*;
+import com.feeblescholar.db.entities.EmployeeDTO;
+import com.feeblescholar.db.entities.InventoryRelation;
+import com.feeblescholar.db.entities.InventoryRelationDTO;
+import com.feeblescholar.db.entities.ProductDTO;
+import com.feeblescholar.db.entities.RelationDTO;
+import com.feeblescholar.db.entities.RelationalDTO;
+import com.feeblescholar.db.entities.StoreDTO;
+import com.feeblescholar.db.entities.StoreGrossProfitDTO;
+import com.feeblescholar.db.storage.JunctionCommand;
+import com.feeblescholar.db.storage.StorageCommand;
 import com.feeblescholar.filehandler.FileHandler;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,22 +37,23 @@ public class DatabaseFacade implements DatabaseCommand {
     StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage;
     FileHandler fileHandler;
 
-    private void validateStoreEmployeeRelation(RelationalDTO relation) throws NoSuchEntityException {
+    private void validateStoreEmployeeRelation(@NotNull RelationalDTO relation) throws NoSuchEntityException {
         try {
             storeStorage.read(relation.uuid1());
             employeeStorage.read(relation.uuid2());
         }
-        catch (NoSuchElementException nse) {
-            throw new NoSuchEntityException("Relation cannot be resolved: No such store or employee with the given ID.");
+        catch (NoSuchElementException e) {
+            throw new NoSuchEntityException(
+                    "Relation cannot be resolved: No such store or employee with the given ID.");
         }
     }
 
-    private void validateStoreProductRelation(RelationalDTO relation) throws NoSuchEntityException {
+    private void validateStoreProductRelation(@NotNull RelationalDTO relation) throws NoSuchEntityException {
         try {
             storeStorage.read(relation.uuid1());
             productStorage.read(relation.uuid2());
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Relation cannot be resolved: No such store or product with the given ID.");
         }
     }
@@ -110,7 +119,8 @@ public class DatabaseFacade implements DatabaseCommand {
 
     /**
      * Recalculates the gross profit of the store as the sum of <i>items sold * (selling price - purchase price)</i>
-     * over its inventory, creating its entry on the first calculation. Called whenever the inventory or a price changes.
+     * over its inventory, creating its entry on the first calculation. Called whenever the inventory or a price
+     * changes.
      */
     private void recalculateGrossProfit(@NotNull String storeID) {
         double grossProfit = inventoryJunction.getRelationsWithParent(storeID).stream()
@@ -121,7 +131,8 @@ public class DatabaseFacade implements DatabaseCommand {
                 .sum();
         storeGrossProfitStorage.readAll().stream().filter(p -> p.storeID().equals(storeID)).findFirst()
                 .ifPresentOrElse(
-                        p -> storeGrossProfitStorage.update(p.id(), new StoreGrossProfitDTO(p.id(), storeID, grossProfit)),
+                        p -> storeGrossProfitStorage.update(p.id(),
+                                new StoreGrossProfitDTO(p.id(), storeID, grossProfit)),
                         () -> storeGrossProfitStorage.create(new StoreGrossProfitDTO(null, storeID, grossProfit)));
     }
 
@@ -136,7 +147,8 @@ public class DatabaseFacade implements DatabaseCommand {
     public void addStore(@NotNull StoreDTO storeDTO) {
         storeStorage.create(storeDTO);
         // The storage generates the ID, so the new store is found as the one without a gross profit
-        List<String> withGrossProfit = storeGrossProfitStorage.readAll().stream().map(StoreGrossProfitDTO::storeID).toList();
+        List<String> withGrossProfit = storeGrossProfitStorage.readAll().stream().map(StoreGrossProfitDTO::storeID)
+                .toList();
         storeStorage.readAll().stream().map(StoreDTO::id).filter(id -> !withGrossProfit.contains(id))
                 .forEach(this::recalculateGrossProfit);
     }
@@ -164,7 +176,8 @@ public class DatabaseFacade implements DatabaseCommand {
     @Override
     public List<EmployeeDTO> listStoreEmployees(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
         List<RelationDTO> relations = storeEmployeeJunction.getRelationsWithParent(storeDTO.id());
-        return relations.stream().map(r -> employeeStorage.read(r.uuid2())).collect(Collectors.toCollection(ArrayList::new));
+        return relations.stream().map(r -> employeeStorage.read(r.uuid2()))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -175,25 +188,29 @@ public class DatabaseFacade implements DatabaseCommand {
     @Override
     public List<ProductDTO> listStoreProducts(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
         List<InventoryRelationDTO> relations = inventoryJunction.getRelationsWithParent(storeDTO.id());
-        return relations.stream().map(r -> productStorage.read(r.uuid2())).collect(Collectors.toCollection(ArrayList::new));
+        return relations.stream().map(r -> productStorage.read(r.uuid2()))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
-    public void linkEmployeeToStore(@NotNull StoreDTO storeDTO, @NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException {
+    public void linkEmployeeToStore(@NotNull StoreDTO storeDTO,
+                                    @NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException {
         final RelationDTO relation = new RelationDTO(null, storeDTO.id(), employeeDTO.id());
         validateStoreEmployeeRelation(relation);
         storeEmployeeJunction.addRelation(relation);
     }
 
     @Override
-    public void unlinkEmployeeFromStore(@NotNull StoreDTO storeDTO, @NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException {
+    public void unlinkEmployeeFromStore(@NotNull StoreDTO storeDTO,
+                                        @NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException {
         final RelationDTO relation = new RelationDTO(null, storeDTO.id(), employeeDTO.id());
         validateStoreEmployeeRelation(relation);
         storeEmployeeJunction.removeRelation(relation.uuid1(), relation.uuid2());
     }
 
     @Override
-    public void addProductToStore(@NotNull StoreDTO storeDTO, @NotNull ProductDTO productDTO) throws NoSuchEntityException {
+    public void addProductToStore(@NotNull StoreDTO storeDTO,
+                                  @NotNull ProductDTO productDTO) throws NoSuchEntityException {
         final InventoryRelationDTO inventory = new InventoryRelation(storeDTO.id(), productDTO.id()).toDTO();
         validateStoreProductRelation(inventory);
         inventoryJunction.addRelation(inventory);
@@ -201,7 +218,8 @@ public class DatabaseFacade implements DatabaseCommand {
     }
 
     @Override
-    public void removeProductFromStore(@NotNull StoreDTO storeDTO, @NotNull ProductDTO productDTO) throws NoSuchEntityException {
+    public void removeProductFromStore(@NotNull StoreDTO storeDTO,
+                                       @NotNull ProductDTO productDTO) throws NoSuchEntityException {
         final RelationDTO relation = new RelationDTO(null, storeDTO.id(), productDTO.id());
         validateStoreProductRelation(relation);
         inventoryJunction.removeRelation(relation.uuid1(), relation.uuid2());
@@ -209,12 +227,13 @@ public class DatabaseFacade implements DatabaseCommand {
     }
 
     @Override
-    public InventoryRelationDTO getInventory(@NotNull StoreDTO storeDTO, @NotNull ProductDTO productDTO) throws NoSuchEntityException {
+    public InventoryRelationDTO getInventory(@NotNull StoreDTO storeDTO,
+                                             @NotNull ProductDTO productDTO) throws NoSuchEntityException {
         validateStoreProductRelation(new RelationDTO(null, storeDTO.id(), productDTO.id()));
         try {
             return inventoryJunction.getRelation(storeDTO.id(), productDTO.id());
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Product is not in the given store.");
         }
     }
@@ -230,7 +249,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             inventoryJunction.updateRelation(inventoryDTO);
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Product is not in the given store.");
         }
         recalculateGrossProfit(inventoryDTO.uuid1());
@@ -241,7 +260,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             storeStorage.update(storeDTO.id(), storeDTO);
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Store does not exist with the given ID.");
         }
     }
@@ -251,7 +270,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             employeeStorage.update(employeeDTO.id(), employeeDTO);
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Employee does not exist with the given ID.");
         }
     }
@@ -261,7 +280,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             productStorage.update(productDTO.id(), productDTO);
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Product does not exist with the given ID.");
         }
         storesWithProduct(productDTO.id()).forEach(this::recalculateGrossProfit);
@@ -272,7 +291,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             storeStorage.delete(storeDTO.id());
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Store does not exist with the given ID.");
         }
         storeEmployeeJunction.removeAllChildren(storeDTO.id());
@@ -286,7 +305,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             employeeStorage.delete(employeeDTO.id());
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Employee does not exist with the given ID.");
         }
         storeEmployeeJunction.removeIfHasChild(employeeDTO.id());
@@ -299,7 +318,7 @@ public class DatabaseFacade implements DatabaseCommand {
         try {
             productStorage.delete(productDTO.id());
         }
-        catch (NoSuchElementException nse) {
+        catch (NoSuchElementException e) {
             throw new NoSuchEntityException("Product does not exist with the given ID.");
         }
         inventoryJunction.removeIfHasChild(productDTO.id());

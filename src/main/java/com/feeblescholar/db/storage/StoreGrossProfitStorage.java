@@ -8,7 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class StoreGrossProfitStorage extends AbstractStorage<StoreGrossProfit> implements StorageCommand<StoreGrossProfitDTO> {
+public class StoreGrossProfitStorage extends AbstractStorage<StoreGrossProfit>
+        implements StorageCommand<StoreGrossProfitDTO> {
     public StoreGrossProfitStorage(@NotNull ContainerDSLParser<StoreGrossProfit> parserStrategy,
                                    @NotNull ContainerDSLGenerator<StoreGrossProfit> generatorStrategy) {
         super(parserStrategy, generatorStrategy);

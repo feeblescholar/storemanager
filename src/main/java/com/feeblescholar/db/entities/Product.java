@@ -1,5 +1,7 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 public class Product extends AbstractEntity implements Transferable<ProductDTO> {
 
     private String name;
@@ -13,8 +15,8 @@ public class Product extends AbstractEntity implements Transferable<ProductDTO> 
         super();
     }
 
-    public Product(String name, String description, String manufacturer, String supplier, double purchasePrice,
-                   double sellingPrice) {
+    public Product(@NotNull String name, @NotNull String description, @NotNull String manufacturer,
+                   @NotNull String supplier, double purchasePrice, double sellingPrice) {
         super();
         this.name = name;
         this.description = description;
@@ -30,7 +32,7 @@ public class Product extends AbstractEntity implements Transferable<ProductDTO> 
     }
 
     @Override
-    public void updateFromDTO(ProductDTO product) {
+    public void updateFromDTO(@NotNull ProductDTO product) {
         name = product.name();
         description = product.description();
         manufacturer = product.manufacturer();
@@ -43,7 +45,7 @@ public class Product extends AbstractEntity implements Transferable<ProductDTO> 
         return name;
     }
 
-    public void setName(String name) {
+    public void setName(@NotNull String name) {
         this.name = name;
     }
 
@@ -51,7 +53,7 @@ public class Product extends AbstractEntity implements Transferable<ProductDTO> 
         return description;
     }
 
-    public void setDescription(String description) {
+    public void setDescription(@NotNull String description) {
         this.description = description;
     }
 
@@ -59,7 +61,7 @@ public class Product extends AbstractEntity implements Transferable<ProductDTO> 
         return manufacturer;
     }
 
-    public void setManufacturer(String manufacturer) {
+    public void setManufacturer(@NotNull String manufacturer) {
         this.manufacturer = manufacturer;
     }
 
@@ -67,7 +69,7 @@ public class Product extends AbstractEntity implements Transferable<ProductDTO> 
         return supplier;
     }
 
-    public void setSupplier(String supplier) {
+    public void setSupplier(@NotNull String supplier) {
         this.supplier = supplier;
     }
 

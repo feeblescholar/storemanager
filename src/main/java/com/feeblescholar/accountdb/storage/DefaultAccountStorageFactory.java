@@ -4,7 +4,12 @@ import com.feeblescholar.accountdb.entities.Account;
 import com.feeblescholar.accountdb.entities.Role;
 import com.feeblescholar.db.entities.Relation;
 import com.feeblescholar.db.entities.RelationDTO;
-import com.feeblescholar.db.storage.*;
+import com.feeblescholar.db.storage.ContainerDSLGenerator;
+import com.feeblescholar.db.storage.ContainerDSLParser;
+import com.feeblescholar.db.storage.Junction;
+import com.feeblescholar.db.storage.JunctionCommand;
+import com.feeblescholar.db.storage.JunctionGenerator;
+import com.feeblescholar.db.storage.JunctionParser;
 import org.jetbrains.annotations.NotNull;
 
 public class DefaultAccountStorageFactory implements AbstractAccountStorageFactory {
@@ -37,8 +42,9 @@ public class DefaultAccountStorageFactory implements AbstractAccountStorageFacto
     }
 
     @Override
-    public Junction<Relation, RelationDTO> createAccountStoreJunction(@NotNull ContainerDSLParser<Relation> customParser,
-                                                                      @NotNull ContainerDSLGenerator<Relation> customGenerator) {
+    public Junction<Relation, RelationDTO> createAccountStoreJunction(
+            @NotNull ContainerDSLParser<Relation> customParser,
+            @NotNull ContainerDSLGenerator<Relation> customGenerator) {
         return new Junction<>(customParser, customGenerator, Relation::new);
     }
 }

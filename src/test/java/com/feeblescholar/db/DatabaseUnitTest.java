@@ -1,11 +1,21 @@
 package com.feeblescholar.db;
 
-import com.feeblescholar.db.entities.*;
-import com.feeblescholar.db.storage.*;
+import com.feeblescholar.db.entities.EmployeeDTO;
+import com.feeblescholar.db.entities.InventoryRelationDTO;
+import com.feeblescholar.db.entities.ProductDTO;
+import com.feeblescholar.db.entities.RelationDTO;
+import com.feeblescholar.db.entities.StoreDTO;
+import com.feeblescholar.db.entities.StoreGrossProfitDTO;
+import com.feeblescholar.db.storage.AbstractStorageFactory;
+import com.feeblescholar.db.storage.DefaultStorageFactory;
+import com.feeblescholar.db.storage.JunctionCommand;
+import com.feeblescholar.db.storage.StorageCommand;
 import com.feeblescholar.filehandler.AbstractFileHandlerFactory;
 import com.feeblescholar.filehandler.FileHandler;
 import com.feeblescholar.filehandler.FileHandlerFactory;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -64,19 +74,19 @@ public class DatabaseUnitTest {
         List<ProductDTO> products = db.listProducts();
 
         // Central: Anna, Gábor | Westend: Péter, Eszter | Debrecen: none
-        db.linkEmployeeToStore(stores.get(0), employees.get(0));
-        db.linkEmployeeToStore(stores.get(0), employees.get(2));
+        db.linkEmployeeToStore(stores.getFirst(), employees.getFirst());
+        db.linkEmployeeToStore(stores.getFirst(), employees.get(2));
         db.linkEmployeeToStore(stores.get(1), employees.get(1));
         db.linkEmployeeToStore(stores.get(1), employees.get(3));
 
         // Central: all products | Westend: milk, coffee | Debrecen: none
         for (ProductDTO product : products)
-            db.addProductToStore(stores.get(0), product);
-        db.addProductToStore(stores.get(1), products.get(0));
+            db.addProductToStore(stores.getFirst(), product);
+        db.addProductToStore(stores.get(1), products.getFirst());
         db.addProductToStore(stores.get(1), products.get(2));
 
         // Central milk gets actual inventory numbers, the rest stay at the defaults
-        InventoryRelationDTO milk = db.getInventory(stores.get(0), products.get(0));
+        InventoryRelationDTO milk = db.getInventory(stores.getFirst(), products.getFirst());
         db.updateInventory(new InventoryRelationDTO(milk.id(), milk.uuid1(), milk.uuid2(), 24, 120, 310,
                 LocalDate.of(2026, 11, 20), LocalDate.of(2026, 12, 4), 200));
     }

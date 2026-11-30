@@ -24,7 +24,8 @@ public class XMLHandler implements FileHandler {
     private static final Pattern ATTRIBUTE = Pattern.compile("<([A-Za-z_]\\w*)>(.*?)</\\1>", Pattern.DOTALL);
 
     @Override
-    public void writeToDirectory(@NotNull File directory, @NotNull String filename, @NotNull String dsl) throws IOException {
+    public void writeToDirectory(@NotNull File directory, @NotNull String filename, @NotNull String dsl)
+            throws IOException {
         StringBuilder xml = new StringBuilder("<objects>\n");
         if (!dsl.isBlank()) {
             for (String object : dsl.split("\\|")) {
@@ -45,7 +46,8 @@ public class XMLHandler implements FileHandler {
 
     @Override
     public String readFromDirectory(@NotNull File directory, @NotNull String filename) throws IOException {
-        String xml = Files.readString(new File(directory, filename + EXTENSION).toPath(), StandardCharsets.UTF_8).strip();
+        String xml = Files.readString(new File(directory, filename + EXTENSION).toPath(), StandardCharsets.UTF_8)
+                .strip();
         if (!xml.startsWith(ROOT_OPEN) || !xml.endsWith(ROOT_CLOSE)) {
             throw new MalformedFileException(filename + ": missing <objects> root.");
         }

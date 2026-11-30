@@ -17,13 +17,13 @@ import java.util.List;
  */
 public interface AccountDatabaseCommand {
     class NoSuchEntityException extends RuntimeException {
-        NoSuchEntityException(String message) {
+        NoSuchEntityException(@NotNull String message) {
             super(message);
         }
     }
 
     class AuthenticationException extends RuntimeException {
-        AuthenticationException(String message) {
+        AuthenticationException(@NotNull String message) {
             super(message);
         }
     }
@@ -84,7 +84,8 @@ public interface AccountDatabaseCommand {
 
     void assignAccountToStore(@NotNull StoreDTO storeDTO, @NotNull AccountDTO accountDTO) throws NoSuchEntityException;
 
-    void unassignAccountFromStore(@NotNull StoreDTO storeDTO, @NotNull AccountDTO accountDTO) throws NoSuchEntityException;
+    void unassignAccountFromStore(@NotNull StoreDTO storeDTO,
+                                  @NotNull AccountDTO accountDTO) throws NoSuchEntityException;
 
     void unassignAllFromStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException;
 

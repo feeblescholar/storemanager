@@ -1,8 +1,12 @@
 package com.feeblescholar.ui;
 
-import javax.swing.*;
+import javax.swing.DefaultCellEditor;
+import javax.swing.JComponent;
+import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.border.LineBorder;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Component;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 

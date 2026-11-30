@@ -1,5 +1,7 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 public abstract class AbstractRelation extends AbstractEntity {
     protected String uuid1;
     protected String uuid2;
@@ -14,7 +16,7 @@ public abstract class AbstractRelation extends AbstractEntity {
         return uuid1;
     }
 
-    public void setUUID1(String uuid1) {
+    public void setUUID1(@NotNull String uuid1) {
         this.uuid1 = uuid1;
     }
 
@@ -22,7 +24,7 @@ public abstract class AbstractRelation extends AbstractEntity {
         return uuid2;
     }
 
-    public void setUUID2(String uuid2) {
+    public void setUUID2(@NotNull String uuid2) {
         this.uuid2 = uuid2;
     }
 }

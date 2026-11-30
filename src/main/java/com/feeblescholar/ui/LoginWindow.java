@@ -2,8 +2,15 @@ package com.feeblescholar.ui;
 
 import com.feeblescholar.accountdb.AccountDatabaseCommand;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import java.awt.GridLayout;
 
 public class LoginWindow extends JFrame {
     public LoginWindow(Orchestrator orchestrator) {
@@ -36,8 +43,8 @@ public class LoginWindow extends JFrame {
                     new MainWindow(orchestrator).setVisible(true);
                 }
             }
-            catch (AccountDatabaseCommand.AuthenticationException authenticationException) {
-                JOptionPane.showMessageDialog(null, authenticationException.getMessage(), "Login", JOptionPane.ERROR_MESSAGE);
+            catch (AccountDatabaseCommand.AuthenticationException e) {
+                JOptionPane.showMessageDialog(null, e.getMessage(), "Login", JOptionPane.ERROR_MESSAGE);
                 passField.setText("");
             }
         });

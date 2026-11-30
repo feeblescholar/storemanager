@@ -6,13 +6,39 @@ import com.feeblescholar.accountdb.entities.AccountDTO;
 import com.feeblescholar.accountdb.entities.Role;
 import com.feeblescholar.accountdb.entities.RoleDTO;
 import com.feeblescholar.db.DatabaseCommand;
-import com.feeblescholar.db.entities.*;
+import com.feeblescholar.db.entities.EmployeeDTO;
+import com.feeblescholar.db.entities.InventoryRelationDTO;
+import com.feeblescholar.db.entities.ProductDTO;
+import com.feeblescholar.db.entities.StoreDTO;
+import com.feeblescholar.db.entities.StoreGrossProfitDTO;
 
-import javax.swing.*;
+import javax.swing.Box;
+import javax.swing.DefaultCellEditor;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableModel;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.ComponentOrientation;
+import java.awt.Desktop;
+import java.awt.GridLayout;
 import java.awt.desktop.QuitStrategy;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -77,9 +103,11 @@ public class MainWindow extends JFrame {
             @Override
             public void setValueAt(Object aValue, int row, int column) {
                 // Empty strings would be read back as null, and the reserved characters would break the DSL
-                if (aValue instanceof String text && (text.isBlank() || Orchestrator.containsReservedCharacters(text))) {
-                    JOptionPane.showMessageDialog(MainWindow.this, "Fields cannot be empty or contain the following: # | :",
-                            "Edit", JOptionPane.ERROR_MESSAGE);
+                if (aValue instanceof String text
+                        && (text.isBlank() || Orchestrator.containsReservedCharacters(text))) {
+                    JOptionPane.showMessageDialog(MainWindow.this,
+                            "Fields cannot be empty or contain the following: # | :", "Edit",
+                            JOptionPane.ERROR_MESSAGE);
                     return;
                 }
                 try {
@@ -243,12 +271,14 @@ public class MainWindow extends JFrame {
     private void addRow() {
         switch (currentView) {
             case STORES -> db.addStore(new StoreDTO(null, "New store", "-"));
-            case EMPLOYEES -> db.addEmployee(new EmployeeDTO(null, "New employee", "-", 0, false, null, LocalDate.now(ZoneId.of("Europe/Budapest")), null));
+            case EMPLOYEES -> db.addEmployee(new EmployeeDTO(null, "New employee", "-", 0, false, null,
+                    LocalDate.now(ZoneId.of("Europe/Budapest")), null));
             case PRODUCTS -> db.addProduct(new ProductDTO(null, "New product", "-", "-", "-", 0, 0));
             case ACCOUNTS -> addAccount();
             case STORE_EMPLOYEES -> {
                 List<String> assigned = db.listStoreEmployees(currentStore).stream().map(EmployeeDTO::id).toList();
-                List<EmployeeDTO> candidates = db.listEmployees().stream().filter(e -> !assigned.contains(e.id())).toList();
+                List<EmployeeDTO> candidates = db.listEmployees().stream()
+                        .filter(e -> !assigned.contains(e.id())).toList();
                 EmployeeDTO employee = choose(candidates, EmployeeDTO::name, "employee");
                 if (employee != null) {
                     db.linkEmployeeToStore(currentStore, employee);
@@ -256,7 +286,8 @@ public class MainWindow extends JFrame {
             }
             case STORE_INVENTORY, STORE_PRODUCTS -> {
                 List<String> inStore = db.listStoreProducts(currentStore).stream().map(ProductDTO::id).toList();
-                List<ProductDTO> candidates = db.listProducts().stream().filter(p -> !inStore.contains(p.id())).toList();
+                List<ProductDTO> candidates = db.listProducts().stream()
+                        .filter(p -> !inStore.contains(p.id())).toList();
                 ProductDTO product = choose(candidates, ProductDTO::name, "product");
                 if (product != null) {
                     db.addProductToStore(currentStore, product);
@@ -290,7 +321,8 @@ public class MainWindow extends JFrame {
         if (Orchestrator.containsReservedCharacters(username) || Orchestrator.containsReservedCharacters(password)) {
             throw new IllegalArgumentException("The username and the password cannot contain the following: # | :");
         }
-        accountDb.addAccount(new AccountDTO(null, username, password, false, roles.get(roleBox.getSelectedIndex()).id()));
+        accountDb.addAccount(new AccountDTO(null, username, password, false,
+                roles.get(roleBox.getSelectedIndex()).id()));
     }
 
     /**
@@ -327,7 +359,8 @@ public class MainWindow extends JFrame {
      * Only the custom (employee) roles are offered, as the built-in ones cannot be removed.
      */
     private void removeRole() {
-        List<RoleDTO> customRoles = accountDb.listRoles().stream().filter(role -> role.level() == Role.Level.EMPLOYEE).toList();
+        List<RoleDTO> customRoles = accountDb.listRoles().stream().filter(role -> role.level() == Role.Level.EMPLOYEE)
+                .toList();
         RoleDTO role = choose(customRoles, RoleDTO::name, "role");
         if (role != null && JOptionPane.showConfirmDialog(this, "Remove the role " + role.name() + "?", "Remove role",
                 JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
@@ -392,7 +425,8 @@ public class MainWindow extends JFrame {
                 case STORE_PRODUCTS -> db.removeProductFromStore(currentStore, (ProductDTO) row);
                 case STORE_INVENTORY -> {
                     String productID = ((InventoryRelationDTO) row).uuid2();
-                    ProductDTO product = db.listProducts().stream().filter(p -> p.id().equals(productID)).findFirst().orElseThrow();
+                    ProductDTO product = db.listProducts().stream().filter(p -> p.id().equals(productID)).findFirst()
+                            .orElseThrow();
                     db.removeProductFromStore(currentStore, product);
                 }
             }
@@ -416,7 +450,8 @@ public class MainWindow extends JFrame {
     }
 
     private static boolean isStoreSpecific(Role.View view) {
-        return view == Role.View.STORE_EMPLOYEES || view == Role.View.STORE_INVENTORY || view == Role.View.STORE_PRODUCTS;
+        return view == Role.View.STORE_EMPLOYEES || view == Role.View.STORE_INVENTORY
+                || view == Role.View.STORE_PRODUCTS;
     }
 
     /**
@@ -448,8 +483,8 @@ public class MainWindow extends JFrame {
     }
 
     /**
-     * The store records with their gross profit as an extra, read-only last column (owners only). It is not part of the record,
-     * so it is added here instead of in the generic model.
+     * The store records with their gross profit as an extra, read-only last column (owners only). It is not part of
+     * the record, so it is added here instead of in the generic model.
      */
     private TableModel createStoreModel() {
         Map<String, Double> grossProfits = db.listStoreGrossProfits().stream()
@@ -495,13 +530,14 @@ public class MainWindow extends JFrame {
         if (currentView == null) {
             return;
         }
-        String[] employeeFields = {"name", "position", "salary", "hasTaxExemption", "exemptionName", "dateJoined", "dateTerminated"};
+        String[] employeeFields = {"name", "position", "salary", "hasTaxExemption", "exemptionName", "dateJoined",
+                "dateTerminated"};
         String[] productFields = {"name", "description", "manufacturer", "supplier", "purchasePrice", "sellingPrice"};
         TableModel model = switch (currentView) {
             // The gross profit is company-level financial data, so only owners see it
             case STORES -> orchestrator.isOwner() ? createStoreModel()
-                    : new GenericTableModel<>(StoreDTO.class, db.listStores(), STORE_COLUMNS, editable("name", "address"),
-                    db::updateStore);
+                    : new GenericTableModel<>(StoreDTO.class, db.listStores(), STORE_COLUMNS,
+                    editable("name", "address"), db::updateStore);
             case EMPLOYEES -> new GenericTableModel<>(EmployeeDTO.class, db.listEmployees(), EMPLOYEE_COLUMNS,
                     editable(employeeFields), db::updateEmployee);
             case PRODUCTS -> new GenericTableModel<>(ProductDTO.class, db.listProducts(), PRODUCT_COLUMNS,
@@ -510,9 +546,10 @@ public class MainWindow extends JFrame {
                     editable("locked", "roleID"), accountDb::updateAccount);
             case STORE_EMPLOYEES -> new GenericTableModel<>(EmployeeDTO.class, db.listStoreEmployees(currentStore),
                     EMPLOYEE_COLUMNS, editable(employeeFields), db::updateEmployee);
-            case STORE_INVENTORY -> new GenericTableModel<>(InventoryRelationDTO.class, db.listStoreInventory(currentStore),
-                    INVENTORY_COLUMNS, editable("itemsOnDisplay", "stock", "itemsSold", "lastShipment", "nextShipment",
-                    "shipmentAmount"), db::updateInventory);
+            case STORE_INVENTORY -> new GenericTableModel<>(InventoryRelationDTO.class,
+                    db.listStoreInventory(currentStore), INVENTORY_COLUMNS,
+                    editable("itemsOnDisplay", "stock", "itemsSold", "lastShipment", "nextShipment", "shipmentAmount"),
+                    db::updateInventory);
             case STORE_PRODUCTS -> new GenericTableModel<>(ProductDTO.class, db.listStoreProducts(currentStore),
                     PRODUCT_COLUMNS, editable(productFields), db::updateProduct);
         };
@@ -533,14 +570,16 @@ public class MainWindow extends JFrame {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                               boolean isSelected, boolean cellHasFocus) {
-                    return super.getListCellRendererComponent(list, roleNames.get(value), index, isSelected, cellHasFocus);
+                    return super.getListCellRendererComponent(list, roleNames.get(value), index, isSelected,
+                            cellHasFocus);
                 }
             });
             columns.getColumn(ACCOUNT_ROLE_COLUMN).setCellEditor(new DefaultCellEditor(roleBox));
             // Only hidden from the view, the model still has it, so edits keep the password
             columns.removeColumn(columns.getColumn(PASSWORD_COLUMN));
         }
-        if ((currentView == Role.View.EMPLOYEES || currentView == Role.View.STORE_EMPLOYEES) && !orchestrator.isOwner()) {
+        if ((currentView == Role.View.EMPLOYEES || currentView == Role.View.STORE_EMPLOYEES)
+                && !orchestrator.isOwner()) {
             // Only owners see salaries. Like the password, it is only hidden from the view, so edits keep the salary
             table.removeColumn(table.getColumnModel().getColumn(SALARY_COLUMN));
         }
@@ -637,7 +676,9 @@ public class MainWindow extends JFrame {
         }
         SwingUtilities.invokeLater(() -> {
             if (orchestrator.requiresFirstTimeSetup()) {
-                JOptionPane.showMessageDialog(null, "The account database seems to be empty. A first time setup is required", STORE_MANAGER, JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(null,
+                        "The account database seems to be empty. A first time setup is required", STORE_MANAGER,
+                        JOptionPane.INFORMATION_MESSAGE);
                 new FirstTimeSetupWindow(orchestrator).setVisible(true);
             }
             else {
@@ -646,11 +687,13 @@ public class MainWindow extends JFrame {
                     orchestrator.loadAll();
                 }
                 catch (NoSuchFileException e) {
-                    JOptionPane.showMessageDialog(null, "Cannot load the database: Missing file: " + e.getMessage(), STORE_MANAGER, JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "Cannot load the database: Missing file: " + e.getMessage(),
+                            STORE_MANAGER, JOptionPane.ERROR_MESSAGE);
                     System.exit(1);
                 }
                 catch (IOException | AccountRules.RuleViolationException e) {
-                    JOptionPane.showMessageDialog(null, "Cannot load the database: " + e.getMessage(), STORE_MANAGER, JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(null, "Cannot load the database: " + e.getMessage(), STORE_MANAGER,
+                            JOptionPane.ERROR_MESSAGE);
                     System.exit(1);
                 }
                 new LoginWindow(orchestrator).setVisible(true);

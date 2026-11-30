@@ -10,7 +10,7 @@ import java.io.IOException;
  */
 public interface FileHandler {
     class MalformedFileException extends IOException { //NOSONAR
-        MalformedFileException(String message) {
+        MalformedFileException(@NotNull String message) {
             super(message);
         }
     }

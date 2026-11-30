@@ -1,5 +1,7 @@
 package com.feeblescholar.db.entities;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.time.LocalDate;
 
 public class InventoryRelation extends AbstractRelation implements Transferable<InventoryRelationDTO> {
@@ -14,12 +16,12 @@ public class InventoryRelation extends AbstractRelation implements Transferable<
         super(null, null);
     }
 
-    public InventoryRelation(String storeUUID, String productUUID) {
+    public InventoryRelation(@NotNull String storeUUID, @NotNull String productUUID) {
         super(storeUUID, productUUID);
     }
 
-    public InventoryRelation(String storeUUID, String productUUID, int itemsOnDisplay, int stock, int itemsSold,
-                             LocalDate lastShipment, LocalDate nextShipment, int shipmentAmount) {
+    public InventoryRelation(@NotNull String storeUUID, @NotNull String productUUID, int itemsOnDisplay, int stock,
+                             int itemsSold, LocalDate lastShipment, LocalDate nextShipment, int shipmentAmount) {
         super(storeUUID, productUUID);
         this.itemsOnDisplay = itemsOnDisplay;
         this.stock = stock;
@@ -36,7 +38,7 @@ public class InventoryRelation extends AbstractRelation implements Transferable<
     }
 
     @Override
-    public void updateFromDTO(InventoryRelationDTO inventoryDTO) {
+    public void updateFromDTO(@NotNull InventoryRelationDTO inventoryDTO) {
         uuid1 = inventoryDTO.uuid1();
         uuid2 = inventoryDTO.uuid2();
         itemsOnDisplay = inventoryDTO.itemsOnDisplay();

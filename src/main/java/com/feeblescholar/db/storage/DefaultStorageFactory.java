@@ -1,6 +1,13 @@
 package com.feeblescholar.db.storage;
 
-import com.feeblescholar.db.entities.*;
+import com.feeblescholar.db.entities.Employee;
+import com.feeblescholar.db.entities.InventoryRelation;
+import com.feeblescholar.db.entities.InventoryRelationDTO;
+import com.feeblescholar.db.entities.Product;
+import com.feeblescholar.db.entities.Relation;
+import com.feeblescholar.db.entities.RelationDTO;
+import com.feeblescholar.db.entities.Store;
+import com.feeblescholar.db.entities.StoreGrossProfit;
 import org.jetbrains.annotations.NotNull;
 
 public class DefaultStorageFactory implements AbstractStorageFactory {
@@ -11,7 +18,8 @@ public class DefaultStorageFactory implements AbstractStorageFactory {
             case PRODUCT -> new ProductStorage(new ProductParser(), new ProductGenerator());
             case EMPLOYEE -> new EmployeeStorage(new EmployeeParser(), new EmployeeGenerator());
             case STORE -> new StoreStorage(new StoreParser(), new StoreGenerator());
-            case STORE_GROSS_PROFIT -> new StoreGrossProfitStorage(new StoreGrossProfitParser(), new StoreGrossProfitGenerator());
+            case STORE_GROSS_PROFIT -> new StoreGrossProfitStorage(new StoreGrossProfitParser(),
+                    new StoreGrossProfitGenerator());
             default -> throw new IllegalArgumentException("Invalid storage type: " + storageType);
         };
     }
@@ -45,8 +53,9 @@ public class DefaultStorageFactory implements AbstractStorageFactory {
     }
 
     @Override
-    public StoreGrossProfitStorage createStoreGrossProfitStorage(@NotNull ContainerDSLParser<StoreGrossProfit> customParser,
-                                                                 @NotNull ContainerDSLGenerator<StoreGrossProfit> customGenerator) {
+    public StoreGrossProfitStorage createStoreGrossProfitStorage(
+            @NotNull ContainerDSLParser<StoreGrossProfit> customParser,
+            @NotNull ContainerDSLGenerator<StoreGrossProfit> customGenerator) {
         return new StoreGrossProfitStorage(customParser, customGenerator);
     }
 

@@ -78,7 +78,7 @@ public class Role extends AbstractEntity implements Transferable<RoleDTO> {
         }
     }
 
-    public Role(String name, Level level) {
+    public Role(@NotNull String name, @NotNull Level level) {
         this();
         this.name = name;
         this.level = level;
@@ -114,7 +114,7 @@ public class Role extends AbstractEntity implements Transferable<RoleDTO> {
      * <i>NONE</i>.
      */
     @Override
-    public void updateFromDTO(RoleDTO roleDTO) {
+    public void updateFromDTO(@NotNull RoleDTO roleDTO) {
         name = roleDTO.name();
         for (View view : View.values()) {
             permissions.put(view, roleDTO.permissions().getOrDefault(view, Access.NONE));
@@ -136,7 +136,7 @@ public class Role extends AbstractEntity implements Transferable<RoleDTO> {
         return name;
     }
 
-    public void setName(String name) {
+    public void setName(@NotNull String name) {
         this.name = name;
     }
 
@@ -144,7 +144,7 @@ public class Role extends AbstractEntity implements Transferable<RoleDTO> {
         return level;
     }
 
-    public void setLevel(Level level) {
+    public void setLevel(@NotNull Level level) {
         this.level = level;
     }
 
