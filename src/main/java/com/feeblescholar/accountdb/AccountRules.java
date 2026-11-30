@@ -134,8 +134,11 @@ public class AccountRules {
         AccountDTO actor = accounts.read(actorID);
         AccountDTO current = accounts.read(account.id());
         if (actor.id().equals(current.id())) {
-            if (account.locked() != current.locked() || !Objects.equals(account.roleID(), current.roleID())) {
-                throw new RuleViolationException("You can only change the password of your own account.");
+            if (!Objects.equals(account.roleID(), current.roleID())) {
+                throw new RuleViolationException("You are not allowed to change your own role.");
+            }
+            if (account.locked() != current.locked()) {
+                throw new RuleViolationException("You are not allowed to lock yourself.");
             }
             return;
         }
