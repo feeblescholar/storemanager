@@ -321,7 +321,10 @@ public class MainWindow extends JFrame {
 
         for (Record row : selected) {
             switch (currentView) {
-                case STORES -> db.removeStore((StoreDTO) row);
+                case STORES -> {
+                    accountDb.unassignAllFromStore((StoreDTO) row);
+                    db.removeStore((StoreDTO) row);
+                }
                 case EMPLOYEES -> db.removeEmployee((EmployeeDTO) row);
                 case PRODUCTS -> db.removeProduct((ProductDTO) row);
                 case ACCOUNTS -> accountDb.removeAccount((AccountDTO) row);
