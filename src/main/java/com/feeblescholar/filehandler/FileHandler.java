@@ -9,6 +9,9 @@ import java.io.IOException;
  * File handler interface that allows DSL to be managed through files on the disk.
  */
 public interface FileHandler {
+    /**
+     * Thrown when a file exists but its content is not in the format the handler expects.
+     */
     class MalformedFileException extends IOException { //NOSONAR
         MalformedFileException(@NotNull String message) {
             super(message);

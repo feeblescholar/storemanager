@@ -10,10 +10,20 @@ import com.feeblescholar.db.storage.Junction;
 import com.feeblescholar.db.storage.JunctionCommand;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Creates the storages and the junction of the account database. The variants with a custom parser and generator
+ * allow the DSL format to be replaced, the others use the default one.
+ */
 public interface AbstractAccountStorageFactory {
 
+    /**
+     * Creates the storage of the accounts.
+     */
     AccountStorage createAccountStorage();
 
+    /**
+     * Creates the storage of the roles, which starts with the built-in ones.
+     */
     RoleStorage createRoleStorage();
 
     /**
@@ -21,9 +31,15 @@ public interface AbstractAccountStorageFactory {
      */
     JunctionCommand<RelationDTO> createAccountStoreJunction();
 
+    /**
+     * @see #createAccountStorage()
+     */
     AccountStorage createAccountStorage(@NotNull ContainerDSLParser<Account> customParser,
                                         @NotNull ContainerDSLGenerator<Account> customGenerator);
 
+    /**
+     * @see #createRoleStorage()
+     */
     RoleStorage createRoleStorage(@NotNull ContainerDSLParser<Role> customParser,
                                   @NotNull ContainerDSLGenerator<Role> customGenerator);
 
