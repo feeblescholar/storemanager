@@ -8,11 +8,9 @@ import com.feeblescholar.db.entities.RelationDTO;
 import com.feeblescholar.db.storage.JunctionCommand;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Validates account database operations against the rules that span multiple storages. <br>
@@ -218,8 +216,7 @@ public class AccountRules {
      * @return The IDs of the stores assigned to the given account.
      */
     public List<String> storesOf(@NotNull String accountID) {
-        return accountStoreJunction.getRelationsWithChild(accountID).stream().map(RelationDTO::uuid1)
-                .collect(Collectors.toCollection(ArrayList::new));
+        return accountStoreJunction.getRelationsWithChild(accountID).stream().map(RelationDTO::uuid1).toList();
     }
 
     /**
@@ -230,7 +227,6 @@ public class AccountRules {
         return storeIDs.stream()
                 .filter(storeID -> accountStoreJunction.getRelationsWithParent(storeID).stream()
                         .map(r -> accounts.read(r.uuid2()))
-                        .noneMatch(a -> Role.MANAGER_ID.equals(a.roleID()) && !a.locked()))
-                .collect(Collectors.toCollection(ArrayList::new));
+                        .noneMatch(a -> Role.MANAGER_ID.equals(a.roleID()) && !a.locked())).toList();
     }
 }

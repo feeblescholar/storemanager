@@ -4,9 +4,7 @@ import com.feeblescholar.db.entities.StoreGrossProfit;
 import com.feeblescholar.db.entities.StoreGrossProfitDTO;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class StoreGrossProfitStorage extends AbstractStorage<StoreGrossProfit>
         implements StorageCommand<StoreGrossProfitDTO> {
@@ -29,7 +27,7 @@ public class StoreGrossProfitStorage extends AbstractStorage<StoreGrossProfit>
 
     @Override
     public List<StoreGrossProfitDTO> readAll() {
-        return storage.values().stream().map(StoreGrossProfit::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().map(StoreGrossProfit::toDTO).toList();
     }
 
     @Override

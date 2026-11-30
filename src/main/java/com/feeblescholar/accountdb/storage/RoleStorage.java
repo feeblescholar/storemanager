@@ -8,9 +8,7 @@ import com.feeblescholar.db.storage.ContainerDSLParser;
 import com.feeblescholar.db.storage.StorageCommand;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Stores the built-in roles (created along with the storage) and the custom employee roles. <br>
@@ -61,7 +59,7 @@ public class RoleStorage extends AbstractStorage<Role> implements StorageCommand
 
     @Override
     public List<RoleDTO> readAll() {
-        return storage.values().stream().map(Role::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().map(Role::toDTO).toList();
     }
 
     @Override

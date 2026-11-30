@@ -5,11 +5,9 @@ import com.feeblescholar.db.entities.RelationalDTO;
 import com.feeblescholar.db.entities.Transferable;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 public class Junction<T extends AbstractRelation & Transferable<D>, D extends RelationalDTO>
         extends AbstractStorage<T> implements JunctionCommand<D> {
@@ -48,14 +46,12 @@ public class Junction<T extends AbstractRelation & Transferable<D>, D extends Re
 
     @Override
     public List<D> getRelationsWithParent(@NotNull String parentUUID) {
-        return storage.values().stream().filter(r -> r.getUUID1().equals(parentUUID)).map(T::toDTO)
-                .collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().filter(r -> r.getUUID1().equals(parentUUID)).map(T::toDTO).toList();
     }
 
     @Override
     public List<D> getRelationsWithChild(@NotNull String childUUID) {
-        return storage.values().stream().filter(r -> r.getUUID2().equals(childUUID)).map(T::toDTO)
-                .collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().filter(r -> r.getUUID2().equals(childUUID)).map(T::toDTO).toList();
     }
 
     @Override

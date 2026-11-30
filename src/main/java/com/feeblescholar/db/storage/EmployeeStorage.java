@@ -4,9 +4,7 @@ import com.feeblescholar.db.entities.Employee;
 import com.feeblescholar.db.entities.EmployeeDTO;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class EmployeeStorage extends AbstractStorage<Employee> implements StorageCommand<EmployeeDTO> {
     public EmployeeStorage(@NotNull ContainerDSLParser<Employee> parserStrategy,
@@ -28,7 +26,7 @@ public class EmployeeStorage extends AbstractStorage<Employee> implements Storag
 
     @Override
     public List<EmployeeDTO> readAll() {
-        return storage.values().stream().map(Employee::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().map(Employee::toDTO).toList();
     }
 
     @Override

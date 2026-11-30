@@ -8,10 +8,8 @@ import com.feeblescholar.db.storage.ContainerDSLParser;
 import com.feeblescholar.db.storage.StorageCommand;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.stream.Collectors;
 
 public class AccountStorage extends AbstractStorage<Account> implements StorageCommand<AccountDTO> {
     public AccountStorage(@NotNull ContainerDSLParser<Account> parserStrategy,
@@ -48,12 +46,11 @@ public class AccountStorage extends AbstractStorage<Account> implements StorageC
 
     @Override
     public List<AccountDTO> readAll() {
-        return storage.values().stream().map(Account::toDTO).collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().map(Account::toDTO).toList();
     }
 
     public List<AccountDTO> readAllWithRole(@NotNull String roleID) {
-        return storage.values().stream().filter(a -> roleID.equals(a.getRoleID())).map(Account::toDTO)
-                .collect(Collectors.toCollection(ArrayList::new));
+        return storage.values().stream().filter(a -> roleID.equals(a.getRoleID())).map(Account::toDTO).toList();
     }
 
     @Override

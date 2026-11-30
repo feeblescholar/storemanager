@@ -15,10 +15,8 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.stream.Collectors;
 
 
 public class DatabaseFacade implements DatabaseCommand {
@@ -176,8 +174,7 @@ public class DatabaseFacade implements DatabaseCommand {
     @Override
     public List<EmployeeDTO> listStoreEmployees(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
         List<RelationDTO> relations = storeEmployeeJunction.getRelationsWithParent(storeDTO.id());
-        return relations.stream().map(r -> employeeStorage.read(r.uuid2()))
-                .collect(Collectors.toCollection(ArrayList::new));
+        return relations.stream().map(r -> employeeStorage.read(r.uuid2())).toList();
     }
 
     @Override
@@ -188,8 +185,7 @@ public class DatabaseFacade implements DatabaseCommand {
     @Override
     public List<ProductDTO> listStoreProducts(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
         List<InventoryRelationDTO> relations = inventoryJunction.getRelationsWithParent(storeDTO.id());
-        return relations.stream().map(r -> productStorage.read(r.uuid2()))
-                .collect(Collectors.toCollection(ArrayList::new));
+        return relations.stream().map(r -> productStorage.read(r.uuid2())).toList();
     }
 
     @Override

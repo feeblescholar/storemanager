@@ -6,7 +6,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Allows container data to be deserialized using Domain Specific Language (DSL).
@@ -23,6 +22,6 @@ public interface ContainerDSLParser<T extends AbstractEntity> extends DSLParser<
             return new ArrayList<>();
         }
         String[] objects = containerDSL.split("\\|");
-        return Arrays.stream(objects).map(this::objectFromDSL).collect(Collectors.toCollection(ArrayList::new));
+        return Arrays.stream(objects).map(this::objectFromDSL).toList();
     }
 }

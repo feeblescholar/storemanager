@@ -13,11 +13,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 public class AccountDatabaseFacade implements AccountDatabaseCommand {
     private static final String ACCOUNT_FILE = "accounts";
@@ -263,7 +261,6 @@ public class AccountDatabaseFacade implements AccountDatabaseCommand {
     public List<StoreDTO> listStoresWithoutManager(@NotNull List<StoreDTO> stores) {
         requireLogin();
         List<String> withoutManager = rules.storesWithoutManager(stores.stream().map(StoreDTO::id).toList());
-        return stores.stream().filter(s -> withoutManager.contains(s.id()))
-                .collect(Collectors.toCollection(ArrayList::new));
+        return stores.stream().filter(s -> withoutManager.contains(s.id())).toList();
     }
 }

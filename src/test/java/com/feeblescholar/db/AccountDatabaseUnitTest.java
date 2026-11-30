@@ -91,6 +91,15 @@ public class AccountDatabaseUnitTest {
         accountDatabaseFacade.logout();
     }
 
+    private AccountDTO accountByUsername(String username) {
+        return accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals(username)).findFirst()
+                .orElseThrow();
+    }
+
+    private RoleDTO roleByName(String name) {
+        return accountDatabaseFacade.listRoles().stream().filter(r -> r.name().equals(name)).findFirst().orElseThrow();
+    }
+
     @Test
     void operationsRequireAuthentication() {
         Assertions.assertThrows(IllegalStateException.class, () -> {
@@ -166,7 +175,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void lockingOthersIsAllowed() {
         accountDatabaseFacade.login("admin", "admin123");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("toth.gabor")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("toth.gabor");
         accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), true, accountDTO.roleID()));
         Assertions.assertThrows(AccountDatabaseCommand.AuthenticationException.class, () -> {
             accountDatabaseFacade.logout();
@@ -177,7 +186,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void editingLocksForOthersMorePrivilegedIsNotAllowed() {
         accountDatabaseFacade.login("toth.gabor", "manager1");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("former.owner")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("former.owner");
         Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
             accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, accountDTO.roleID()));
         });
@@ -186,7 +195,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void managersCannotEditLockOnOtherManagers() {
         accountDatabaseFacade.login("toth.gabor", "manager1");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("szabo.eszter")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("szabo.eszter");
         Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
             accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, accountDTO.roleID()));
         });
@@ -222,9 +231,9 @@ public class AccountDatabaseUnitTest {
     @Test
     void managerCanOnlyUpdateRolesOfEmployeesTheyManage() {
         accountDatabaseFacade.login("admin", "admin123");
-        accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("toth.gabor")).findFirst().orElseThrow());
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("kiss.anna")).findFirst().orElseThrow();
-        RoleDTO roleDTO = accountDatabaseFacade.listRoles().stream().filter(r -> r.name().equals("Stocker")).findFirst().orElseThrow();
+        accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountByUsername("toth.gabor"));
+        AccountDTO accountDTO = accountByUsername("kiss.anna");
+        RoleDTO roleDTO = roleByName("Stocker");
         accountDatabaseFacade.logout();
         accountDatabaseFacade.login("toth.gabor", "manager1");
         Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
@@ -235,8 +244,8 @@ public class AccountDatabaseUnitTest {
     @Test
     void managerCanOnlyUpdateEmployeesTheyManage() {
         accountDatabaseFacade.login("admin", "admin123");
-        accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("toth.gabor")).findFirst().orElseThrow());
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("kiss.anna")).findFirst().orElseThrow();
+        accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountByUsername("toth.gabor"));
+        AccountDTO accountDTO = accountByUsername("kiss.anna");
         accountDatabaseFacade.logout();
         accountDatabaseFacade.login("toth.gabor", "manager1");
         Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
@@ -267,7 +276,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void managerCantUpdateOwnerPassword() {
         accountDatabaseFacade.login("toth.gabor", "manager1");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("admin")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("admin");
         Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
             accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), "admin2", false, accountDTO.roleID()));
         });
@@ -279,7 +288,7 @@ public class AccountDatabaseUnitTest {
         List<StoreDTO> storesWithOutManagers = accountDatabaseFacade.listStoresWithoutManager(stores);
         Assertions.assertEquals(1, storesWithOutManagers.size());
         Assertions.assertEquals("Debrecen", storesWithOutManagers.getFirst().name());
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("szabo.eszter")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("szabo.eszter");
         accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, accountDTO.roleID()));
         storesWithOutManagers = accountDatabaseFacade.listStoresWithoutManager(stores);
         Assertions.assertEquals(0, storesWithOutManagers.size());
@@ -288,7 +297,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void cannotAssignNonExistentRoles() {
         accountDatabaseFacade.login("admin", "admin123");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("varga.bence")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("varga.bence");
         Assertions.assertThrows(AccountDatabaseCommand.NoSuchEntityException.class, () -> {
             accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, "almafa"));
         });
@@ -305,7 +314,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void cannotUpdateOthersPasswords() {
         accountDatabaseFacade.login("admin", "admin123");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("varga.bence")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("varga.bence");
         Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
             accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), "a", accountDTO.locked(), accountDTO.roleID()));
         });
@@ -324,7 +333,7 @@ public class AccountDatabaseUnitTest {
     void assignAccountToStore() {
         accountDatabaseFacade.login("admin", "admin123");
         StoreDTO storeDTO = stores.get(2);
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("kiss.anna")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("kiss.anna");
         accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountDTO);
         accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, Role.MANAGER_ID));
         accountDatabaseFacade.assignAccountToStore(storeDTO, accountDTO);
@@ -343,7 +352,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void removeAccount() {
         accountDatabaseFacade.login("admin", "admin123");
-        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("kiss.anna")).findFirst().orElseThrow();
+        AccountDTO accountDTO = accountByUsername("kiss.anna");
         accountDatabaseFacade.removeAccount(accountDTO);
         Assertions.assertTrue(() -> accountDatabaseFacade.listAccounts().stream().noneMatch(a -> a.username().equals("kiss.anna")));
     }
@@ -385,7 +394,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void updatedRoleCannotHaveAccountsPermissionWithEmployeeLevel() {
         accountDatabaseFacade.login("admin", "admin123");
-        RoleDTO existing = accountDatabaseFacade.listRoles().stream().filter(r -> r.name().equals("Stocker")).findFirst().orElseThrow();
+        RoleDTO existing = roleByName("Stocker");
         Map<Role.View, Role.Access> stockerPro = new EnumMap<>(Role.View.class);
         stockerPro.put(Role.View.STORE_PRODUCTS, Role.Access.WRITE);
         stockerPro.put(Role.View.STORE_INVENTORY, Role.Access.WRITE);
@@ -399,7 +408,7 @@ public class AccountDatabaseUnitTest {
     @Test
     void cannotRemoveRoleWithActiveAccounts() {
         accountDatabaseFacade.login("admin", "admin123");
-        RoleDTO roleDTO = accountDatabaseFacade.listRoles().stream().filter(r -> r.name().equals("Stocker")).findFirst().orElseThrow();
+        RoleDTO roleDTO = roleByName("Stocker");
         Assertions.assertThrows(AccountRules.RuleViolationException.class, () -> {
             accountDatabaseFacade.removeRole(roleDTO);
         });

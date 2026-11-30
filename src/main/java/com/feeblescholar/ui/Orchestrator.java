@@ -31,9 +31,7 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class Orchestrator {
     private static final Path DATA_DIRECTORY = Path.of("").resolve("data");
@@ -163,6 +161,6 @@ public class Orchestrator {
             return stores;
         }
         List<String> assigned = accountDatabaseCommand.listCurrentAccountStores();
-        return stores.stream().filter(s -> assigned.contains(s.id())).collect(Collectors.toCollection(ArrayList::new));
+        return stores.stream().filter(s -> assigned.contains(s.id())).toList();
     }
 }
