@@ -1,15 +1,23 @@
 package com.feeblescholar.ui;
 
 import com.feeblescholar.accountdb.*;
+import com.feeblescholar.accountdb.entities.Role;
 import com.feeblescholar.accountdb.storage.*;
 import com.feeblescholar.db.*;
 import com.feeblescholar.db.entities.*;
 import com.feeblescholar.db.storage.*;
 import com.feeblescholar.filehandler.*;
 
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class Orchestrator {
+    private static final Path DATA_DIRECTORY = Path.of("").resolve("data");
+
     private final AccountDatabaseCommand accountDatabaseCommand;
     private final DatabaseCommand databaseCommand;
 
@@ -36,10 +44,53 @@ public class Orchestrator {
     }
 
     public boolean requiresFirstTimeSetup() {
-        return !Path.of("").resolve("data").resolve("accounts.xml").toFile().exists();
+        return !DATA_DIRECTORY.resolve("accounts.xml").toFile().exists();
     }
 
     public DatabaseCommand getDatabaseCommand() {
         return databaseCommand;
+    }
+
+    public File getDataDirectory() {
+        return DATA_DIRECTORY.toFile();
+    }
+
+    /**
+     * Saves both databases, as account changes would be lost otherwise.
+     */
+    public void save() throws IOException {
+        File directory = getDataDirectory();
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new IOException("Cannot create directory: " + directory);
+        }
+        databaseCommand.save(directory);
+        accountDatabaseCommand.save(directory);
+    }
+
+    /**
+     * Only reloads the store database, as reloading the accounts would log out the current account.
+     */
+    public void reloadDatabase() throws IOException {
+        databaseCommand.load(getDataDirectory());
+    }
+
+    public boolean isManagerOrOwner() {
+        return accountDatabaseCommand.getCurrentRole().level() != Role.Level.EMPLOYEE;
+    }
+
+    public Role.Access accessTo(Role.View view) {
+        return accountDatabaseCommand.getCurrentRole().permissions().getOrDefault(view, Role.Access.NONE);
+    }
+
+    /**
+     * Owners can access every store, everyone else only the ones they are assigned to.
+     */
+    public List<StoreDTO> listAccessibleStores() {
+        List<StoreDTO> stores = databaseCommand.listStores();
+        if (accountDatabaseCommand.getCurrentRole().level() == Role.Level.OWNER) {
+            return stores;
+        }
+        List<String> assigned = accountDatabaseCommand.listCurrentAccountStores();
+        return stores.stream().filter(s -> assigned.contains(s.id())).collect(Collectors.toCollection(ArrayList::new));
     }
 }
