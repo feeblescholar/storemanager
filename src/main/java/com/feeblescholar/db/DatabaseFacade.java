@@ -198,6 +198,36 @@ public class DatabaseFacade implements DatabaseCommand {
     }
 
     @Override
+    public void updateStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
+        try {
+            storeStorage.update(storeDTO.id(), storeDTO);
+        }
+        catch (NoSuchElementException nse) {
+            throw new NoSuchEntityException("Store does not exist with the given ID.");
+        }
+    }
+
+    @Override
+    public void updateEmployee(@NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException {
+        try {
+            employeeStorage.update(employeeDTO.id(), employeeDTO);
+        }
+        catch (NoSuchElementException nse) {
+            throw new NoSuchEntityException("Employee does not exist with the given ID.");
+        }
+    }
+
+    @Override
+    public void updateProduct(@NotNull ProductDTO productDTO) throws NoSuchEntityException {
+        try {
+            productStorage.update(productDTO.id(), productDTO);
+        }
+        catch (NoSuchElementException nse) {
+            throw new NoSuchEntityException("Product does not exist with the given ID.");
+        }
+    }
+
+    @Override
     public void removeStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException {
         try {
             storeStorage.delete(storeDTO.id());

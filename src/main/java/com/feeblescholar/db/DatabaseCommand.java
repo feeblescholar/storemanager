@@ -58,6 +58,12 @@ import java.util.List;
 
      void updateInventory(@NotNull InventoryRelationDTO inventoryDTO) throws NoSuchEntityException;
 
+     void updateStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException;
+
+     void updateEmployee(@NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException;
+
+     void updateProduct(@NotNull ProductDTO productDTO) throws NoSuchEntityException;
+
      void removeStore(@NotNull StoreDTO storeDTO) throws NoSuchEntityException;
 
      void removeEmployee(@NotNull EmployeeDTO employeeDTO) throws NoSuchEntityException;
