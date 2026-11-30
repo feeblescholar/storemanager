@@ -8,6 +8,7 @@ public interface AbstractStorageFactory {
         PRODUCT,
         EMPLOYEE,
         STORE,
+        STORE_GROSS_PROFIT,
         JUNCTION
     }
 
@@ -25,6 +26,9 @@ public interface AbstractStorageFactory {
 
     StoreStorage createStoreStorage(@NotNull ContainerDSLParser<Store> customParser,
                                            @NotNull ContainerDSLGenerator<Store> customGenerator);
+
+    StoreGrossProfitStorage createStoreGrossProfitStorage(@NotNull ContainerDSLParser<StoreGrossProfit> customParser,
+                                                          @NotNull ContainerDSLGenerator<StoreGrossProfit> customGenerator);
 
     Junction<Relation, RelationDTO> createJunction(@NotNull ContainerDSLParser<Relation> customParser,
                                                    @NotNull ContainerDSLGenerator<Relation> customGenerator);

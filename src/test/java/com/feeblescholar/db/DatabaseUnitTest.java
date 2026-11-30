@@ -18,6 +18,7 @@ public class DatabaseUnitTest {
     private StorageCommand<ProductDTO> productStorage;
     private JunctionCommand<RelationDTO> storeEmployeeJunction;
     private JunctionCommand<InventoryRelationDTO> inventoryJunction;
+    private StorageCommand<StoreGrossProfitDTO> storeGrossProfitStorage;
     private FileHandler fileHandler;
 
     @BeforeEach
@@ -31,8 +32,9 @@ public class DatabaseUnitTest {
         productStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.PRODUCT);
         storeEmployeeJunction = storageFactory.createJunction();
         inventoryJunction = storageFactory.createInventoryJunction();
+        storeGrossProfitStorage = storageFactory.createStorage(AbstractStorageFactory.StorageType.STORE_GROSS_PROFIT);
         fileHandler = new FileHandlerFactory().createFileHandler(AbstractFileHandlerFactory.FileType.XML);
-        db = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction, fileHandler);
+        db = new DatabaseFacade(storeStorage, employeeStorage, productStorage, storeEmployeeJunction, inventoryJunction, storeGrossProfitStorage, fileHandler);
 
         /*
         *  Fill it with test data. The storages generate the IDs on create, so the DTO ids are null here
@@ -124,5 +126,23 @@ public class DatabaseUnitTest {
         List<List<InventoryRelationDTO>> relationsActual = stores.stream().map(s -> parsed.getRelationsWithParent(s.id())).toList();
         List<List<InventoryRelationDTO>> relationsExpected = stores.stream().map(s -> inventoryJunction.getRelationsWithParent(s.id())).toList();
         Assertions.assertEquals(relationsExpected, relationsActual);
+    }
+
+    @Test
+    void revenueIsCorrect() {
+        ProductDTO milk = productStorage.readAll().getFirst();
+        InventoryRelationDTO central = inventoryJunction.getRelationsWithChild(milk.id()).getFirst();
+        List<Double> expected = List.of(central.itemsSold() * (milk.sellingPrice() - milk.purchasePrice()), 0.0, 0.0);
+        Assertions.assertEquals(expected, storeGrossProfitStorage.readAll().stream().map(StoreGrossProfitDTO::grossProfit).toList());
+    }
+
+    @Test
+    void revenueRoundTrip() {
+        StorageCommand<StoreGrossProfitDTO> parsed = storageFactory.createStorage(AbstractStorageFactory.StorageType.STORE_GROSS_PROFIT);
+        parsed.fromDSL(storeGrossProfitStorage.toDSL());
+        System.out.println(storeGrossProfitStorage.toDSL());
+        List<StoreGrossProfitDTO> actual = parsed.readAll();
+        List<StoreGrossProfitDTO> expected = storeGrossProfitStorage.readAll();
+        Assertions.assertEquals(expected, actual);
     }
 }
