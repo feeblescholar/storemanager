@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,10 +34,11 @@ public class MainWindow extends JFrame {
             "Exemption name", "Date joined", "Date terminated");
     private static final List<String> PRODUCT_COLUMNS = List.of("ID", "Name", "Description", "Manufacturer", "Supplier",
             "Purchase price", "Selling price");
-    private static final List<String> ACCOUNT_COLUMNS = List.of("ID", "Username", "Password", "Locked", "Role ID");
+    private static final List<String> ACCOUNT_COLUMNS = List.of("ID", "Username", "Password", "Locked", "Role");
     private static final List<String> INVENTORY_COLUMNS = List.of("ID", "Store ID", "Product", "On display", "Stock",
             "Sold", "Last shipment", "Next shipment", "Shipment amount");
     private static final int PASSWORD_COLUMN = 2;
+    private static final int ACCOUNT_ROLE_COLUMN = 4;
     private static final int INVENTORY_STORE_COLUMN = 1;
     private static final int INVENTORY_PRODUCT_COLUMN = 2;
 
@@ -463,8 +465,27 @@ public class MainWindow extends JFrame {
         };
         table.setModel(model);
         if (currentView == Role.View.ACCOUNTS) {
+            // The role ID is rendered as its name and edited with a drop-down of the roles (the model keeps the ID)
+            Map<String, String> roleNames = accountDb.listRoles().stream()
+                    .collect(Collectors.toMap(RoleDTO::id, RoleDTO::name, (a, b) -> a, LinkedHashMap::new));
+            TableColumnModel columns = table.getColumnModel();
+            columns.getColumn(ACCOUNT_ROLE_COLUMN).setCellRenderer(new DefaultTableCellRenderer() {
+                @Override
+                protected void setValue(Object value) {
+                    super.setValue(roleNames.get(value));
+                }
+            });
+            JComboBox<String> roleBox = new JComboBox<>(roleNames.keySet().toArray(String[]::new));
+            roleBox.setRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                              boolean isSelected, boolean cellHasFocus) {
+                    return super.getListCellRendererComponent(list, roleNames.get(value), index, isSelected, cellHasFocus);
+                }
+            });
+            columns.getColumn(ACCOUNT_ROLE_COLUMN).setCellEditor(new DefaultCellEditor(roleBox));
             // Only hidden from the view, the model still has it, so edits keep the password
-            table.removeColumn(table.getColumnModel().getColumn(PASSWORD_COLUMN));
+            columns.removeColumn(columns.getColumn(PASSWORD_COLUMN));
         }
         if (currentView == Role.View.STORE_INVENTORY) {
             // The store is already chosen, and the product ID is only rendered as its name (the model keeps the ID)
