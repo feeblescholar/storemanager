@@ -211,6 +211,31 @@ public class AccountDatabaseUnitTest {
     }
 
     @Test
+    void managerCanOnlyUpdateRolesOfEmployeesTheyManage() {
+        accountDatabaseFacade.login("admin", "admin123");
+        accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("toth.gabor")).findFirst().orElseThrow());
+        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("kiss.anna")).findFirst().orElseThrow();
+        RoleDTO roleDTO = accountDatabaseFacade.listRoles().stream().filter(r -> r.name().equals("Stocker")).findFirst().orElseThrow();
+        accountDatabaseFacade.logout();
+        accountDatabaseFacade.login("toth.gabor", "manager1");
+        Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
+            accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), false, roleDTO.id()));
+        });
+    }
+
+    @Test
+    void managerCanOnlyUpdateEmployeesTheyManage() {
+        accountDatabaseFacade.login("admin", "admin123");
+        accountDatabaseFacade.unassignAccountFromStore(stores.getFirst(), accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("toth.gabor")).findFirst().orElseThrow());
+        AccountDTO accountDTO = accountDatabaseFacade.listAccounts().stream().filter(a -> a.username().equals("kiss.anna")).findFirst().orElseThrow();
+        accountDatabaseFacade.logout();
+        accountDatabaseFacade.login("toth.gabor", "manager1");
+        Assertions.assertThrows(AccountRules.PermissionDeniedException.class, () -> {
+            accountDatabaseFacade.updateAccount(new AccountDTO(accountDTO.id(), accountDTO.username(), accountDTO.password(), true, accountDTO.roleID()));
+        });
+    }
+
+    @Test
     void usernamesAreImmutable() {
         accountDatabaseFacade.login("admin", "admin123");
         AccountDTO accountDTO = accountDatabaseFacade.getCurrentAccount();
