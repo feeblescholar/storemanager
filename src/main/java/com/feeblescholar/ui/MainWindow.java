@@ -4,6 +4,7 @@ import com.feeblescholar.accountdb.AccountDatabaseCommand;
 import com.feeblescholar.accountdb.AccountRules;
 import com.feeblescholar.accountdb.entities.AccountDTO;
 import com.feeblescholar.accountdb.entities.Role;
+import com.feeblescholar.accountdb.entities.RoleDTO;
 import com.feeblescholar.db.DatabaseCommand;
 import com.feeblescholar.db.entities.*;
 
@@ -12,12 +13,18 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableModel;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class MainWindow extends JFrame {
@@ -61,6 +68,12 @@ public class MainWindow extends JFrame {
         table = new JTable() {
             @Override
             public void setValueAt(Object aValue, int row, int column) {
+                // Empty strings would be read back as null, and the reserved characters would break the DSL
+                if (aValue instanceof String text && (text.isBlank() || Orchestrator.containsReservedCharacters(text))) {
+                    JOptionPane.showMessageDialog(MainWindow.this, "Fields cannot be empty or contain the following: # | :",
+                            "Edit", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
                 try {
                     super.setValueAt(aValue, row, column);
                 }
@@ -70,6 +83,8 @@ public class MainWindow extends JFrame {
             }
         };
         table.setDefaultEditor(LocalDate.class, new LocalDateCellEditor());
+        table.setFillsViewportHeight(true); // so an empty table can be right-clicked too
+        table.addMouseListener(createPopupListener());
         add(new JScrollPane(table), BorderLayout.CENTER);
 
         setJMenuBar(createMenuBar());
@@ -113,6 +128,230 @@ public class MainWindow extends JFrame {
         return menuBar;
     }
 
+    /**
+     * Shows the add/remove menu on right click. The row under the cursor is selected first, as Swing only selects
+     * on left click. The popup trigger is checked on both press and release, as it differs between platforms.
+     */
+    private MouseAdapter createPopupListener() {
+        JPopupMenu popup = new JPopupMenu();
+        JMenuItem addItem = new JMenuItem();
+        JMenuItem removeItem = new JMenuItem();
+        addItem.addActionListener(e -> runAction(this::addRow));
+        removeItem.addActionListener(e -> runAction(this::removeSelectedRows));
+        popup.add(addItem);
+        popup.add(removeItem);
+        // Roles have no view of their own, they are managed from the accounts view
+        JSeparator roleSeparator = new JSeparator();
+        JMenuItem addRoleItem = new JMenuItem("Add role");
+        JMenuItem removeRoleItem = new JMenuItem("Remove role");
+        addRoleItem.addActionListener(e -> runAction(this::addRole));
+        removeRoleItem.addActionListener(e -> runAction(this::removeRole));
+        popup.add(roleSeparator);
+        popup.add(addRoleItem);
+        popup.add(removeRoleItem);
+
+        return new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                showPopup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                showPopup(e);
+            }
+
+            private void showPopup(MouseEvent e) {
+                if (!e.isPopupTrigger() || currentView == null) {
+                    return;
+                }
+                int row = table.rowAtPoint(e.getPoint());
+                if (row != -1 && !table.isRowSelected(row)) {
+                    table.setRowSelectionInterval(row, row);
+                }
+                boolean writable = orchestrator.accessTo(currentView) == Role.Access.WRITE;
+                boolean linkView = isStoreSpecific(currentView);
+                boolean accountsView = currentView == Role.View.ACCOUNTS;
+                String addText = "Add";
+                String removeText = "Remove";
+                if (linkView) {
+                    addText = "Add to store";
+                    removeText = "Remove from store";
+                }
+                else if (accountsView) {
+                    addText = "Add account";
+                    removeText = "Remove account";
+                }
+                addItem.setText(addText);
+                removeItem.setText(removeText);
+                addItem.setEnabled(writable);
+                removeItem.setEnabled(writable && table.getSelectedRowCount() > 0);
+                roleSeparator.setVisible(accountsView);
+                addRoleItem.setVisible(accountsView);
+                removeRoleItem.setVisible(accountsView);
+                addRoleItem.setEnabled(writable);
+                removeRoleItem.setEnabled(writable);
+                popup.show(table, e.getX(), e.getY());
+            }
+        };
+    }
+
+    /**
+     * Runs a database operation, showing its error instead of losing it on the EDT, then refreshes the view.
+     */
+    private void runAction(Runnable action) {
+        try {
+            action.run();
+        }
+        catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+        refreshView();
+    }
+
+    /**
+     * New stores, employees and products are added with placeholder values, which can be edited in the table.
+     */
+    private void addRow() {
+        switch (currentView) {
+            case STORES -> db.addStore(new StoreDTO(null, "New store", "-"));
+            case EMPLOYEES -> db.addEmployee(new EmployeeDTO(null, "New employee", "-", 0, false, null, LocalDate.now(ZoneId.of("Europe/Budapest")), null));
+            case PRODUCTS -> db.addProduct(new ProductDTO(null, "New product", "-", "-", "-", 0, 0));
+            case ACCOUNTS -> addAccount();
+            case STORE_EMPLOYEES -> {
+                List<String> assigned = db.listStoreEmployees(currentStore).stream().map(EmployeeDTO::id).toList();
+                List<EmployeeDTO> candidates = db.listEmployees().stream().filter(e -> !assigned.contains(e.id())).toList();
+                EmployeeDTO employee = choose(candidates, EmployeeDTO::name, "employee");
+                if (employee != null) {
+                    db.linkEmployeeToStore(currentStore, employee);
+                }
+            }
+            case STORE_INVENTORY, STORE_PRODUCTS -> {
+                List<String> inStore = db.listStoreProducts(currentStore).stream().map(ProductDTO::id).toList();
+                List<ProductDTO> candidates = db.listProducts().stream().filter(p -> !inStore.contains(p.id())).toList();
+                ProductDTO product = choose(candidates, ProductDTO::name, "product");
+                if (product != null) {
+                    db.addProductToStore(currentStore, product);
+                }
+            }
+        }
+    }
+
+    private void addAccount() {
+        List<RoleDTO> roles = accountDb.listRoles();
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        JComboBox<String> roleBox = new JComboBox<>(roles.stream().map(RoleDTO::name).toArray(String[]::new));
+        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
+        panel.add(new JLabel("Username"));
+        panel.add(usernameField);
+        panel.add(new JLabel("Password"));
+        panel.add(passwordField);
+        panel.add(new JLabel("Role"));
+        panel.add(roleBox);
+        if (JOptionPane.showConfirmDialog(this, panel, "Add account", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String username = usernameField.getText().strip();
+        String password = new String(passwordField.getPassword());
+        if (username.isEmpty() || password.isEmpty()) {
+            throw new IllegalArgumentException("The username and the password cannot be empty.");
+        }
+        if (Orchestrator.containsReservedCharacters(username) || Orchestrator.containsReservedCharacters(password)) {
+            throw new IllegalArgumentException("The username and the password cannot contain the following: # | :");
+        }
+        accountDb.addAccount(new AccountDTO(null, username, password, false, roles.get(roleBox.getSelectedIndex()).id()));
+    }
+
+    /**
+     * Only employee roles can be added, and they cannot access the accounts view, so that permission is fixed.
+     */
+    private void addRole() {
+        JTextField nameField = new JTextField();
+        Map<Role.View, JComboBox<Role.Access>> permissionBoxes = new EnumMap<>(Role.View.class);
+        JPanel panel = new JPanel(new GridLayout(Role.View.values().length + 1, 2, 10, 10));
+        panel.add(new JLabel("Name"));
+        panel.add(nameField);
+        for (Role.View view : Role.View.values()) {
+            JComboBox<Role.Access> box = new JComboBox<>(Role.Access.values());
+            box.setEnabled(view != Role.View.ACCOUNTS);
+            permissionBoxes.put(view, box);
+            panel.add(new JLabel(VIEW_NAMES.get(view)));
+            panel.add(box);
+        }
+        if (JOptionPane.showConfirmDialog(this, panel, "Add role", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String name = nameField.getText().strip();
+        if (name.isEmpty() || Orchestrator.containsReservedCharacters(name)) {
+            throw new IllegalArgumentException("The role name cannot be empty or contain the following: # | :");
+        }
+        Map<Role.View, Role.Access> permissions = new EnumMap<>(Role.View.class);
+        permissionBoxes.forEach((view, box) -> permissions.put(view, (Role.Access) box.getSelectedItem()));
+        accountDb.addRole(new RoleDTO(null, name, Role.Level.EMPLOYEE, permissions));
+    }
+
+    /**
+     * Only the custom (employee) roles are offered, as the built-in ones cannot be removed.
+     */
+    private void removeRole() {
+        List<RoleDTO> customRoles = accountDb.listRoles().stream().filter(role -> role.level() == Role.Level.EMPLOYEE).toList();
+        RoleDTO role = choose(customRoles, RoleDTO::name, "role");
+        if (role != null && JOptionPane.showConfirmDialog(this, "Remove the role " + role.name() + "?", "Remove role",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+            accountDb.removeRole(role);
+        }
+    }
+
+    /**
+     * Removes the selected rows, or only unlinks them from the current store in the store-specific views.
+     */
+    private void removeSelectedRows() {
+        GenericTableModel<?> model = (GenericTableModel<?>) table.getModel();
+        List<? extends Record> selected = Arrays.stream(table.getSelectedRows())
+                .map(table::convertRowIndexToModel).mapToObj(model::getRow).toList();
+        if (selected.isEmpty() || JOptionPane.showConfirmDialog(this, "Remove " + selected.size() + " item(s)?",
+                "Remove", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        for (Record row : selected) {
+            switch (currentView) {
+                case STORES -> db.removeStore((StoreDTO) row);
+                case EMPLOYEES -> db.removeEmployee((EmployeeDTO) row);
+                case PRODUCTS -> db.removeProduct((ProductDTO) row);
+                case ACCOUNTS -> accountDb.removeAccount((AccountDTO) row);
+                case STORE_EMPLOYEES -> db.unlinkEmployeeFromStore(currentStore, (EmployeeDTO) row);
+                case STORE_PRODUCTS -> db.removeProductFromStore(currentStore, (ProductDTO) row);
+                case STORE_INVENTORY -> {
+                    String productID = ((InventoryRelationDTO) row).uuid2();
+                    ProductDTO product = db.listProducts().stream().filter(p -> p.id().equals(productID)).findFirst().orElseThrow();
+                    db.removeProductFromStore(currentStore, product);
+                }
+            }
+        }
+    }
+
+    /**
+     * Asks for one of the given options by name.
+     * @return The chosen option, or null if there is none or the dialog was cancelled.
+     */
+    private <T> T choose(List<T> options, Function<T, String> nameOf, String what) {
+        if (options.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "There is no " + what + " to choose from.", "Choose " + what,
+                    JOptionPane.INFORMATION_MESSAGE);
+            return null;
+        }
+        String[] names = options.stream().map(nameOf).toArray(String[]::new);
+        Object choice = JOptionPane.showInputDialog(this, "Choose a " + what + ":", "Choose " + what,
+                JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
+        return choice == null ? null : options.get(List.of(names).indexOf(choice));
+    }
+
     private static boolean isStoreSpecific(Role.View view) {
         return view == Role.View.STORE_EMPLOYEES || view == Role.View.STORE_INVENTORY || view == Role.View.STORE_PRODUCTS;
     }
@@ -122,15 +361,7 @@ public class MainWindow extends JFrame {
      * @return The chosen store, or null if there is none or the dialog was cancelled.
      */
     private StoreDTO chooseStore() {
-        List<StoreDTO> stores = orchestrator.listAccessibleStores();
-        if (stores.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "You are not assigned to any store.", "Store", JOptionPane.INFORMATION_MESSAGE);
-            return null;
-        }
-        String[] names = stores.stream().map(StoreDTO::name).toArray(String[]::new);
-        Object choice = JOptionPane.showInputDialog(this, "Choose a store:", "Store", JOptionPane.QUESTION_MESSAGE,
-                null, names, names[0]);
-        return choice == null ? null : stores.get(List.of(names).indexOf(choice));
+        return choose(orchestrator.listAccessibleStores(), StoreDTO::name, "store");
     }
 
     private void showView(Role.View view) {

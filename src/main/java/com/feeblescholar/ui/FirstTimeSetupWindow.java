@@ -32,7 +32,7 @@ public class FirstTimeSetupWindow extends JFrame {
         loginButton.addActionListener(event -> {
             String str = new String(passField.getPassword());
             String dialogueTitle = "Credentials manager";
-            if (str.contains("#") || str.contains("|") || str.contains(":")) {
+            if (Orchestrator.containsReservedCharacters(str)) {
                 JOptionPane.showMessageDialog(null, "The password cannot contain the following: # | :", dialogueTitle, JOptionPane.ERROR_MESSAGE);
             }
             else {

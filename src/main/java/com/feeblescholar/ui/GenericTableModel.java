@@ -55,6 +55,10 @@ public class GenericTableModel<T extends Record> extends AbstractTableModel {
         }
     }
 
+    public T getRow(int rowIndex) {
+        return data.get(rowIndex);
+    }
+
     @Override
     public int getRowCount() {
         return data.size();

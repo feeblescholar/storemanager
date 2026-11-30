@@ -85,6 +85,13 @@ public class Orchestrator {
         databaseCommand.load(getDataDirectory());
     }
 
+    /**
+     * The DSL reserves these characters, so they have to be filtered before reaching the databases.
+     */
+    public static boolean containsReservedCharacters(String text) {
+        return text.contains("#") || text.contains("|") || text.contains(":");
+    }
+
     public boolean isManagerOrOwner() {
         return accountDatabaseCommand.getCurrentRole().level() != Role.Level.EMPLOYEE;
     }
