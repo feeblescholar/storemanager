@@ -39,6 +39,7 @@ public class MainWindow extends JFrame {
     private static final List<String> INVENTORY_COLUMNS = List.of("ID", "Store ID", "Product", "On display", "Stock",
             "Sold", "Last shipment", "Next shipment", "Shipment amount");
     private static final int PASSWORD_COLUMN = 2;
+    private static final int SALARY_COLUMN = 3;
     private static final int ACCOUNT_ROLE_COLUMN = 4;
     private static final int INVENTORY_STORE_COLUMN = 1;
     private static final int INVENTORY_PRODUCT_COLUMN = 2;
@@ -538,6 +539,10 @@ public class MainWindow extends JFrame {
             columns.getColumn(ACCOUNT_ROLE_COLUMN).setCellEditor(new DefaultCellEditor(roleBox));
             // Only hidden from the view, the model still has it, so edits keep the password
             columns.removeColumn(columns.getColumn(PASSWORD_COLUMN));
+        }
+        if ((currentView == Role.View.EMPLOYEES || currentView == Role.View.STORE_EMPLOYEES) && !orchestrator.isOwner()) {
+            // Only owners see salaries. Like the password, it is only hidden from the view, so edits keep the salary
+            table.removeColumn(table.getColumnModel().getColumn(SALARY_COLUMN));
         }
         if (currentView == Role.View.STORE_INVENTORY) {
             // The store is already chosen, and the product ID is only rendered as its name (the model keeps the ID)
