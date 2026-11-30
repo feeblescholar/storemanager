@@ -55,7 +55,10 @@ public class MainWindow extends JFrame {
     private final JTable table;
     private Role.View currentView;
     private transient StoreDTO currentStore;
-    private static final String STORE_MANAGER = "StoreManager"; // this makes sonar happy
+
+    // this makes sonar happy
+    private static final String STORE = "store";
+    private static final String STORE_MANAGER = "StoreManager";
 
     public MainWindow(Orchestrator orchestrator) {
         super(STORE_MANAGER);
@@ -149,6 +152,14 @@ public class MainWindow extends JFrame {
         popup.add(roleSeparator);
         popup.add(addRoleItem);
         popup.add(removeRoleItem);
+        JSeparator storeSeparator = new JSeparator();
+        JMenuItem assignItem = new JMenuItem("Assign to store");
+        JMenuItem unassignItem = new JMenuItem("Unassign from store");
+        assignItem.addActionListener(e -> runAction(this::assignToStore));
+        unassignItem.addActionListener(e -> runAction(this::unassignFromStore));
+        popup.add(storeSeparator);
+        popup.add(assignItem);
+        popup.add(unassignItem);
 
         return new MouseAdapter() {
             @Override
@@ -191,6 +202,11 @@ public class MainWindow extends JFrame {
                 removeRoleItem.setVisible(accountsView);
                 addRoleItem.setEnabled(writable);
                 removeRoleItem.setEnabled(writable);
+                storeSeparator.setVisible(accountsView);
+                assignItem.setVisible(accountsView);
+                unassignItem.setVisible(accountsView);
+                assignItem.setEnabled(writable && table.getSelectedRowCount() == 1);
+                unassignItem.setEnabled(writable && table.getSelectedRowCount() == 1);
                 popup.show(table, e.getX(), e.getY());
             }
         };
@@ -307,6 +323,38 @@ public class MainWindow extends JFrame {
         }
     }
 
+    private AccountDTO selectedAccount() {
+        GenericTableModel<?> model = (GenericTableModel<?>) table.getModel();
+        return (AccountDTO) model.getRow(table.convertRowIndexToModel(table.getSelectedRow()));
+    }
+
+
+
+    /**
+     * Only the accessible stores are offered, as managers can only assign to their own stores.
+     */
+    private void assignToStore() {
+        AccountDTO account = selectedAccount();
+        List<String> assigned = accountDb.listAccountStores(account);
+        List<StoreDTO> candidates = orchestrator.listAccessibleStores().stream()
+                .filter(s -> !assigned.contains(s.id())).toList();
+        StoreDTO store = choose(candidates, StoreDTO::name, STORE);
+        if (store != null) {
+            accountDb.assignAccountToStore(store, account);
+        }
+    }
+
+    private void unassignFromStore() {
+        AccountDTO account = selectedAccount();
+        List<String> assigned = accountDb.listAccountStores(account);
+        List<StoreDTO> candidates = orchestrator.listAccessibleStores().stream()
+                .filter(s -> assigned.contains(s.id())).toList();
+        StoreDTO store = choose(candidates, StoreDTO::name, STORE);
+        if (store != null) {
+            accountDb.unassignAccountFromStore(store, account);
+        }
+    }
+
     /**
      * Removes the selected rows, or only unlinks them from the current store in the store-specific views.
      */
@@ -364,7 +412,7 @@ public class MainWindow extends JFrame {
      * @return The chosen store, or null if there is none or the dialog was cancelled.
      */
     private StoreDTO chooseStore() {
-        return choose(orchestrator.listAccessibleStores(), StoreDTO::name, "store");
+        return choose(orchestrator.listAccessibleStores(), StoreDTO::name, STORE);
     }
 
     private void showView(Role.View view) {
