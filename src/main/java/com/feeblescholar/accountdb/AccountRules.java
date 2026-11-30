@@ -80,6 +80,16 @@ public class AccountRules {
         }
     }
 
+    /**
+     * Managers can only manage the accounts that share at least one of their stores.
+     */
+    private void requireSharedStore(@NotNull AccountDTO actor, @NotNull AccountDTO target) {
+        if (levelOf(actor.roleID()) == Role.Level.MANAGER
+                && storesOf(actor.id()).stream().noneMatch(storesOf(target.id())::contains)) {
+            throw new PermissionDeniedException("Store managers can only manage accounts in their own stores.");
+        }
+    }
+
     private void requireRoleEditor(@NotNull AccountDTO actor) {
         if (levelOf(actor.roleID()) == Role.Level.EMPLOYEE) {
             throw new PermissionDeniedException("Only owners and store managers can edit roles.");
@@ -149,6 +159,7 @@ public class AccountRules {
         roles.read(account.roleID());
         requireCanManage(actor, current.roleID());
         requireCanManage(actor, account.roleID());
+        requireSharedStore(actor, current);
     }
 
     public void checkDeleteAccount(@NotNull String actorID, @NotNull String accountID) {
@@ -159,6 +170,7 @@ public class AccountRules {
         }
         requireAccountsWrite(actor);
         requireCanManage(actor, target.roleID());
+        requireSharedStore(actor, target);
     }
 
     /**
