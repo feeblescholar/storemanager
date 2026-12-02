@@ -1,0 +1,41 @@
+package com.feeblescholar.storemanager.db.storage;
+
+import com.feeblescholar.storemanager.db.entities.Employee;
+import com.feeblescholar.storemanager.db.entities.EmployeeDTO;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+
+public class EmployeeStorage extends AbstractStorage<Employee> implements StorageCommand<EmployeeDTO> {
+    public EmployeeStorage(@NotNull ContainerDSLParser<Employee> parserStrategy,
+                           @NotNull ContainerDSLGenerator<Employee> generatorStrategy) {
+        super(parserStrategy, generatorStrategy);
+    }
+
+    @Override
+    public void create(@NotNull EmployeeDTO dto) {
+        Employee employee = new Employee();
+        employee.updateFromDTO(dto);
+        add(employee);
+    }
+
+    @Override
+    public EmployeeDTO read(@NotNull String uuid) {
+        return findWithID(uuid).toDTO();
+    }
+
+    @Override
+    public List<EmployeeDTO> readAll() {
+        return storage.values().stream().map(Employee::toDTO).toList();
+    }
+
+    @Override
+    public void update(@NotNull String uuid, @NotNull EmployeeDTO dto) {
+        findWithID(uuid).updateFromDTO(dto);
+    }
+
+    @Override
+    public void delete(@NotNull String uuid) {
+        removeWithID(uuid);
+    }
+}
