@@ -3,6 +3,8 @@
 A desktop (Swing) application for managing a chain of stores: stores, their employees, products and inventory, and
 gross profit records. Access is controlled by user accounts and roles. Written as a homework submission for Basics of Programming 3 at BME (BMEVIIIAB00).
 
+> **Archived:** this project is no longer maintained.
+
 ## Requirements
 
 - JDK 21 or newer
